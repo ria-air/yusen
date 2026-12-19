@@ -1,6 +1,6 @@
 {
-  "name": "優先順位",
-  "short_name": "優先順位",
+  "name": "タスク管理",
+  "short_name": "タスク管理",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
