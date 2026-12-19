@@ -175,7 +175,7 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 #d-title{font-size:27px;font-weight:500;margin:0 0 8px;outline:none;letter-spacing:.03em;line-height:1.35;word-break:break-word}
 .d-meta{font-size:13px;color:var(--mute);letter-spacing:.04em;min-height:1em}
 .lbl{font-size:11px;color:var(--mute);letter-spacing:.14em;margin:22px 0 10px}
-.d-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.6fr);grid-template-rows:60px 60px;gap:5px 5px}
+.d-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.6fr);grid-template-rows:60px 60px 42px;gap:5px 5px}
 .qb{border-radius:var(--r2);background:var(--card);font-size:11.5px;letter-spacing:.08em;transition:background .2s,color .2s}
 .qb.qb-later{background:transparent;border:1px solid var(--line2)}
 .qb.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
@@ -217,7 +217,7 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 .hint{font-size:12px;color:var(--mute);min-height:20px;margin:6px 0 16px;display:flex;gap:12px;flex-wrap:wrap;letter-spacing:.03em}
 .hint .k{color:var(--ink);background:var(--bg);border-radius:var(--rp);padding:3px 10px}
 .add-row{display:flex;align-items:center;gap:10px}
-.qsel{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg);border-radius:var(--rp);padding:4px}
+.qsel{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:var(--bg);border-radius:var(--rp);padding:4px}
 .qsel button{padding:9px 0;border-radius:var(--rp);font-size:12px;color:var(--mute2);letter-spacing:.04em;white-space:nowrap}
 .qsel button.on{background:var(--acc);color:var(--on-acc)}
 .send{width:46px;height:46px;border-radius:var(--rc);background:var(--acc);color:var(--on-acc);display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -241,6 +241,27 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 #toast button{color:var(--on-acc);background:var(--acc2);border-radius:var(--rp);padding:7px 14px;font-size:12px;letter-spacing:.06em}
 #toast button[hidden]{display:none}
 @media (max-width:360px){.tabs button{padding:12px 12px;font-size:12px}h1{font-size:30px}}
+/* サブタスク placement */
+.qsel button{font-size:11.5px;letter-spacing:0}
+.qb.qb-sub{border-radius:var(--rp);font-size:11.5px}
+#qp-title{outline:none;border-bottom:1px dashed transparent}
+#qp-title:focus{border-bottom-color:var(--line2)}
+.qp-hint{font-size:11px;color:var(--mute);letter-spacing:.06em;margin-top:6px;display:flex;align-items:center;gap:10px}
+.qp-reset{font-size:11px;color:var(--ink);background:var(--card);padding:4px 10px;border-radius:var(--rp)}
+.qp-reset[hidden]{display:none}
+#m-check .card-h{cursor:pointer}
+.qsel button,.qb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px;padding-right:4px}
+.tag{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.q-top{gap:6px}
+.qi-sub i{background:var(--line2)}
+.qi-sub{gap:1px}
+.pad-add{display:block;width:100%;text-align:left;font-size:14px;color:var(--faint);padding:10px 0 2px}
+#mc-list .box{background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin:4px -18px 0;border-radius:0}
+#mc-list .sw-fg{background:transparent;padding:12px 18px}
+#mc-list .sw.swiping .sw-fg{background:var(--card)}
+#m-check{transition:box-shadow .15s,transform .15s}
+#m-check.hot{transform:scale(1.02);box-shadow:0 0 0 2px var(--ink)}
+html[data-ink] #m-check.hot{box-shadow:0 0 0 3px #A9D36B}
 /* ===== ink presets (artwork from the user's design sheet) ===== */
 html[data-theme="ink"]{
   --bg:#F1EADF;--card:rgba(250,247,240,.86);--sheet:#F8F4EC;--ink:#1A1A1A;
@@ -254,6 +275,7 @@ html[data-ink] .q.now,html[data-ink] [data-setq="now"],html[data-ink] [data-addq
 html[data-ink] .q.plan,html[data-ink] [data-setq="plan"],html[data-ink] [data-addq="plan"],html[data-ink] .qi-plan{--tile:url(ink/art/tile-ring.jpg)}
 html[data-ink] .q.share,html[data-ink] [data-setq="share"],html[data-ink] [data-addq="share"],html[data-ink] .qi-share{--tile:url(ink/art/tile-wave.jpg)}
 html[data-ink] .q.later,html[data-ink] [data-setq="later"],html[data-ink] [data-addq="later"],html[data-ink] .qi-later{--tile:url(ink/art/tile-kunai.jpg)}
+html[data-ink] [data-setq="sub"],html[data-ink] [data-addq="sub"],html[data-ink] .qi-sub{--tile:url(ink/art/tile-smoke2.jpg)}
 /* page backgrounds */
 html[data-ink] body{background:transparent}
 html[data-ink] body::before{content:"";position:fixed;inset:0;background:var(--page-art),var(--bg);z-index:-1;pointer-events:none}
@@ -359,11 +381,10 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
       <span id="m-notice-t"></span>
     </button>
-    <div class="card pad" id="m-check">
-      <div class="card-h"><span>サブタスク</span><span class="mute" id="mc-c"></span></div>
+    <div class="card pad" id="m-check" data-drop="sub">
+      <div class="card-h" data-act="open-sub"><span>サブタスク</span><span class="mute" id="mc-c"></span></div>
       <div id="mc-list"></div>
-      <input class="sub-in" id="mc-in" placeholder="＋ サブタスクを追加" enterkeyhint="done" autocomplete="off">
-      <button class="pad-clear" data-act="pad-clear" id="mc-clear" hidden>完了したものを消す</button>
+      <button class="pad-add" data-act="add-sub">＋ ここに追加</button>
     </div>
     <div class="card pad" id="m-memo">
       <div class="card-h"><span>メモ</span><span class="mute" id="mm-c"></span></div>
@@ -414,7 +435,8 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
         <button class="circ" data-act="back" aria-label="戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       </div>
       <div class="date" id="qp-axis"></div>
-      <h1 id="qp-title"></h1>
+      <h1 id="qp-title" contenteditable="true" spellcheck="false" enterkeyhint="done"></h1>
+      <div class="qp-hint">見出しをタップすると名前を変えられます<button class="qp-reset" data-act="label-reset" id="qp-reset" hidden>元に戻す</button></div>
       <div id="qp-list"></div>
       <button class="addline" data-act="add-here">＋ ここに追加</button>
     </div>
@@ -437,6 +459,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
         <button class="qb qb-later" data-setq="later" style="grid-column:2;grid-row:2">あとで</button>
         <button class="fc" data-act="due" style="grid-column:3;grid-row:1"><small id="d-due-l">期限</small><b id="d-due"></b></button>
         <button class="fc fc-n" data-act="notify" style="grid-column:3;grid-row:2"><small>プッシュ通知</small><b id="d-ntf"></b></button>
+        <button class="qb qb-sub" data-setq="sub" style="grid-column:1 / 3;grid-row:3">サブタスク</button>
       </div>
       <div class="card">
         <div class="card-h"><span>サブタスク</span><span class="mute" id="d-sub-c"></span></div>
@@ -467,6 +490,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
           <button type="button" data-addq="plan">計画</button>
           <button type="button" data-addq="share">共有</button>
           <button type="button" data-addq="later">あとで</button>
+          <button type="button" data-addq="sub">サブ</button>
         </div>
         <button class="send" type="submit" aria-label="追加"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
       </div>
@@ -541,9 +565,11 @@ const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
   share:{short:'共有',long:'頼む・共有',axis:'緊急 × 重要でない'},
-  later:{short:'あとで',long:'あとで',axis:'緊急でない × 重要でない'}
+  later:{short:'あとで',long:'あとで',axis:'緊急でない × 重要でない'},
+  sub:{short:'サブ',long:'サブタスク',axis:'マトリクスの外'}
 };
-const ORDER=['now','plan','share','later'];
+const ORDER=['now','plan','share','later'];   // the four matrix cells
+const ORDER_ALL=[...ORDER,'sub'];
 const REP={daily:'毎日',weekdays:'平日',weekly:'毎週',monthly:'毎月'};
 const WD='日月火水木金土';
 
@@ -575,7 +601,13 @@ function load(){
         s.samplesCleared=true;
         try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
       }
-      return Object.assign({inbox:[],me:'',checklist:[],memos:[],memoExp:'none'},s);
+      if(Array.isArray(s.checklist)&&s.checklist.length){
+        // the free checklist became real tasks placed in "サブタスク"
+        s.checklist.forEach(c=>s.tasks.push(mk({title:c.title,quad:'sub',done:!!c.done,doneAt:c.done?new Date().toISOString():null,createdAt:c.createdAt||Date.now()})));
+        s.checklist=[];
+        try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+      }
+      return Object.assign({inbox:[],me:'',memos:[],memoExp:'none'},s);
     }
   }catch(e){}
   return seed();
@@ -605,7 +637,15 @@ function dateLabel(d){const W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],M=['Ja
 
 /* ---------- render ---------- */
 let view='matrix';
+/* user-editable names for the four cells and サブタスク */
+function qName(q,short){const c=S.labels&&S.labels[q];return c||QUADS[q][short?'short':'long']}
+function applyLabels(){
+  $$('[data-setq]').forEach(b=>b.textContent=qName(b.dataset.setq,!b.classList.contains('qb-sub')));
+  $$('[data-addq]').forEach(b=>b.textContent=qName(b.dataset.addq,true));
+  const h=$('#m-check .card-h span');if(h)h.textContent=qName('sub');
+}
 function render(){
+  applyLabels();
   renderMatrix();
   if(view==='time')renderTime();
   if(view==='share')renderShare();
@@ -622,8 +662,8 @@ function renderMatrix(){
   $('#ring-t').textContent=`${doneToday}/${total}`;
   $('#m-grid').innerHTML=ORDER.map(q=>{
     const list=open(q),show=list.slice(0,3),Q=QUADS[q];
-    return`<div class="q ${q}" data-q="${q}">
-      <div class="q-top"><span class="tag">${Q.long}</span><span class="cnt">${list.length}</span></div>
+    return`<div class="q ${q}" data-q="${q}" data-drop="${q}">
+      <div class="q-top"><span class="tag">${esc(qName(q))}</span><span class="cnt">${list.length}</span></div>
       <div class="axis">${Q.axis}</div>
       <div class="q-list">${show.length?show.map(t=>`<div class="t" data-id="${t.id}"><button class="cb" data-act="done" aria-label="完了"></button><div class="tx"><div class="t-title">${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div>`).join(''):'<div class="empty">なし</div>'}
       ${list.length>3?`<div class="more">ほか ${list.length-3} 件</div>`:''}</div></div>`;
@@ -663,10 +703,9 @@ function purgeMemos(){
 }
 function renderPad(){
   purgeMemos();
-  const cl=S.checklist,done=cl.filter(x=>x.done).length;
-  $('#mc-c').textContent=cl.length?`${done} / ${cl.length}`:'';
-  $('#mc-list').innerHTML=cl.map(x=>`<div class="st${x.done?' done':''}" data-pid="${x.id}"><button class="sdot" data-act="pad-done" aria-label="完了"></button><span class="stt">${esc(x.title)}</span><button class="sdel" data-act="pad-del" aria-label="削除">×</button></div>`).join('');
-  $('#mc-clear').hidden=!done;
+  const subs=open('sub');
+  $('#mc-c').textContent=subs.length?String(subs.length):'';
+  $('#mc-list').innerHTML=subs.length?`<div class="box">${subs.map(t=>row(t)).join('')}</div>`:'';
   $('#mm-c').textContent=S.memos.length?String(S.memos.length):'';
   $('#mm-list').innerHTML=S.memos.map(m=>`<div class="memo" data-mid="${m.id}"><div class="memo-t">${esc(m.text)}</div><div class="memo-m"><button class="memo-exp" data-act="memo-exp">${expiryLabel(m)}</button><button class="sdel" data-act="memo-del" aria-label="削除">×</button></div></div>`).join('');
   $$('#mm-exp button').forEach(b=>b.classList.toggle('on',b.dataset.mexp===(S.memoExp||'none')));
@@ -677,11 +716,6 @@ function addMemo(){
   ta.value='';autoH(ta);$('#mm-row').hidden=true;save();renderPad();
   toast(S.memoExp&&S.memoExp!=='none'?`メモを追加 · ${MEXP[S.memoExp]}で消えます`:'メモを追加しました');
 }
-$('#mc-in').addEventListener('keydown',e=>{
-  if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
-  const v=e.target.value.trim();if(!v)return;
-  S.checklist.push({id:uid(),title:v.slice(0,200),done:false,createdAt:Date.now()});e.target.value='';save();renderPad();
-});
 $('#mm-in').addEventListener('input',e=>{autoH(e.target);$('#mm-row').hidden=!e.target.value.trim()});
 $('#mm-in').addEventListener('focus',e=>{$('#mm-row').hidden=!e.target.value.trim()});
 function row(t,doneStyle){
@@ -713,8 +747,8 @@ function renderSelect(){
   $('#s-sub').textContent='送るタスクを選んでください';
   $('#s-h1').textContent=picked.size?`${picked.size}件を選択中`:'まとめて送る';
   const L=open();
-  const h=ORDER.map(q=>{const l=L.filter(t=>t.quad===q);if(!l.length)return'';
-    return`<div class="glabel"><span>${QUADS[q].long}</span><button class="pill-btn" data-act="sel-all" data-selq="${q}">${l.every(t=>picked.has(t.id))?'解除':'すべて'}</button></div><div class="box">${l.map(t=>`<div class="selrow${picked.has(t.id)?' picked':''}" data-pick="${t.id}"><div class="sw-fg"><span class="sbox">${CHECK}</span><div class="tx"><div class="t-title">${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div></div>`).join('')}</div>`}).join('');
+  const h=ORDER_ALL.map(q=>{const l=L.filter(t=>t.quad===q);if(!l.length)return'';
+    return`<div class="glabel"><span>${esc(qName(q))}</span><button class="pill-btn" data-act="sel-all" data-selq="${q}">${l.every(t=>picked.has(t.id))?'解除':'すべて'}</button></div><div class="box">${l.map(t=>`<div class="selrow${picked.has(t.id)?' picked':''}" data-pick="${t.id}"><div class="sw-fg"><span class="sbox">${CHECK}</span><div class="tx"><div class="t-title">${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div></div>`).join('')}</div>`}).join('');
   $('#s-list').innerHTML=h||'<div class="glabel"></div><div class="blank">送れるタスクがありません。</div>';
   $('#sel-send').textContent=picked.size?`${picked.size}件を送る`:'送る';
 }
@@ -749,9 +783,27 @@ function renderShare(){
 let quadOpen='now';
 function renderQuad(){
   const Q=QUADS[quadOpen],L=open(quadOpen);
-  $('#qp-axis').textContent=Q.axis;$('#qp-title').textContent=Q.long;
+  $('#qp-axis').textContent=Q.axis;
+  if(document.activeElement!==$('#qp-title'))$('#qp-title').textContent=qName(quadOpen);
+  $('#qp-reset').hidden=!(S.labels&&S.labels[quadOpen]);
   $('#qp-list').innerHTML=L.length?`<div class="glabel"><span>未完了</span><span>${L.length}</span></div><div class="box">${L.map(t=>row(t)).join('')}</div>`:'<div class="glabel"></div><div class="blank">ここにはタスクがありません。</div>';
 }
+const qpt=$('#qp-title');
+qpt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();qpt.blur()}});
+function saveLabel(){
+  const v=qpt.textContent.replace(/\s+/g,' ').trim().slice(0,20);
+  S.labels=S.labels||{};
+  if(!v||v===QUADS[quadOpen].long)delete S.labels[quadOpen];else S.labels[quadOpen]=v;
+  save();applyLabels();renderMatrix();$('#qp-reset').hidden=!S.labels[quadOpen];
+}
+qpt.addEventListener('input',saveLabel);
+qpt.addEventListener('blur',()=>{
+  const v=qpt.textContent.replace(/\s+/g,' ').trim().slice(0,20);
+  S.labels=S.labels||{};
+  if(!v||v===QUADS[quadOpen].long){delete S.labels[quadOpen]}else{S.labels[quadOpen]=v}
+  save();qpt.textContent=qName(quadOpen);render();
+});
+function openQuad(q){quadOpen=q;renderQuad();$('#p-quad').scrollTop=0;openLayer($('#p-quad'))}
 let curId=null;
 function renderDetail(){
   const t=get(curId);if(!t)return;
@@ -843,7 +895,7 @@ function postpone(id){
   }else t.due=ymd(tm);
   save();render();toast('明日に回しました',true);
 }
-function moveQuad(id,q){const t=get(id);if(!t||t.quad===q)return;snap();t.quad=q;save();render();toast(`「${QUADS[q].long}」へ移動`,true)}
+function moveQuad(id,q){const t=get(id);if(!t||t.quad===q)return;snap();t.quad=q;save();render();toast(`「${qName(q)}」へ移動`,true)}
 
 /* ---------- natural language parse ---------- */
 function parseInput(raw){
@@ -1021,6 +1073,9 @@ document.addEventListener('click',e=>{
       case'undone':return uncomplete(id);
       case'add':return openAdd(isOpen('p-quad')?quadOpen:'now');
       case'add-here':return openAdd(quadOpen);
+      case'add-sub':return openAdd('sub');
+      case'open-sub':return openQuad('sub');
+      case'label-reset':{if(S.labels)delete S.labels[quadOpen];save();render();toast('元の名前に戻しました');return}
       case'back':return back();
       case'notice':if(('Notification' in window)&&Notification.permission==='default')return askPerm();if(a.dataset.id)openDetail(a.dataset.id);return;
       case'due':return openDue();
@@ -1039,9 +1094,6 @@ document.addEventListener('click',e=>{
       case'decline':return decline(a.dataset.iid);
       case'sub':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid,s=t&&t.subtasks.find(x=>x.id===sid);if(s){s.done=!s.done;save();render()}return}
       case'subdel':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid;if(t){t.subtasks=t.subtasks.filter(x=>x.id!==sid);save();render()}return}
-      case'pad-done':{const x=S.checklist.find(p=>p.id===a.closest('[data-pid]').dataset.pid);if(x){x.done=!x.done;save();renderPad()}return}
-      case'pad-del':{const id2=a.closest('[data-pid]').dataset.pid;snap();S.checklist=S.checklist.filter(p=>p.id!==id2);save();renderPad();toast('削除しました',true);return}
-      case'pad-clear':{snap();S.checklist=S.checklist.filter(p=>!p.done);save();renderPad();toast('完了したものを消しました',true);return}
       case'memo-add':return addMemo();
       case'memo-del':{const id2=a.closest('[data-mid]').dataset.mid;snap();S.memos=S.memos.filter(m=>m.id!==id2);save();renderPad();toast('メモを削除しました',true);return}
       case'memo-exp':{const m=S.memos.find(x=>x.id===a.closest('[data-mid]').dataset.mid);if(!m)return;
@@ -1101,11 +1153,12 @@ function startDrag(){
   drag={id:t.dataset.id,g,t,from:t.closest('.q').dataset.q,over:null,sx:lp.x,sy:lp.y,moved:false};t.classList.add('dragging');
   moveGhost(lp.x,lp.y);
 }
+// drop targets: the four matrix cells and the サブタスク card below them
 function moveGhost(x,y){
   if(Math.hypot(x-drag.sx,y-drag.sy)>12)drag.moved=true;
   drag.g.style.left=x+'px';drag.g.style.top=y+'px';
-  const el=document.elementFromPoint(x,y),q=el&&el.closest('.q[data-q]');
-  $$('.q').forEach(c=>c.classList.toggle('hot',c===q));drag.over=q?q.dataset.q:null;
+  const el=document.elementFromPoint(x,y),q=el&&el.closest('[data-drop]');
+  $$('[data-drop]').forEach(c=>c.classList.toggle('hot',c===q));drag.over=q?q.dataset.drop:null;
 }
 document.addEventListener('pointermove',e=>{
   if(drag){moveGhost(e.clientX,e.clientY);return}
@@ -1120,7 +1173,7 @@ function endDrag(e){
     lp=null;
   }
   if(!drag)return;const d=drag;drag=null;blockClick();
-  d.g.remove();d.t.classList.remove('dragging');$$('.q').forEach(c=>c.classList.remove('hot'));
+  d.g.remove();d.t.classList.remove('dragging');$$('[data-drop]').forEach(c=>c.classList.remove('hot'));
   if(cancel)return;
   if(d.over&&d.over!==d.from)moveQuad(d.id,d.over);
   else if(!d.moved)openAct(d.id);
