@@ -527,31 +527,28 @@ const todayStr=()=>ymd(new Date());
 const local=d=>ymd(d)+'T'+hm(d);
 
 /* ---------- state ---------- */
+// titles of the sample tasks that earlier versions put in on first launch
+const OLD_SAMPLES=['見積書を山田さんへ送付','週次レポートの下書き','資格の勉強 第3章','来年の目標を書く','旅行の持ち物を確認','本棚の整理','ジムで1時間','ゴミ出し','洗濯物をたたむ','請求書の支払い'];
 let S=load();
 function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.tasks))return Object.assign({inbox:[],me:''},s)}catch(e){}
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY));
+    if(s&&Array.isArray(s.tasks)){
+      if(!s.samplesCleared){
+        // one-time clean-up of the old sample tasks on devices that already have them
+        s.tasks=s.tasks.filter(t=>!OLD_SAMPLES.includes(t.title));
+        s.samplesCleared=true;
+        try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+      }
+      return Object.assign({inbox:[],me:''},s);
+    }
+  }catch(e){}
   return seed();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function mk(o){return Object.assign({id:uid(),title:'',quad:'now',due:null,notifyAt:null,notified:false,repeat:null,subtasks:[],memo:'',tags:[],to:null,from:null,done:false,doneAt:null,createdAt:Date.now()},o)}
 function sub(title,done){return{id:uid(),title,done:!!done}}
-function seed(){
-  const n=new Date(),T=ymd(n),at=(d,h)=>ymd(d)+'T'+h;
-  const doneAt=new Date().toISOString();
-  return{me:'',inbox:[],tasks:[
-    mk({title:'見積書を山田さんへ送付',quad:'now',due:at(n,'10:00'),notifyAt:at(n,'09:30'),tags:['仕事','見積'],to:'山田',
-        subtasks:[sub('金額を経理に確認',1),sub('PDF に書き出す',1),sub('メールに添付して送信')],memo:'先方は来週から出張。今日中に送れば確認してもらえる。'}),
-    mk({title:'週次レポートの下書き',quad:'now',due:at(n,'13:30'),tags:['仕事'],subtasks:[sub('数字をまとめる',1),sub('グラフを作る'),sub('所感を書く'),sub('上長に共有')]}),
-    mk({title:'資格の勉強 第3章',quad:'plan',due:ymd(addDays(n,3))}),
-    mk({title:'来年の目標を書く',quad:'plan',due:ymd(addDays(n,10))}),
-    mk({title:'旅行の持ち物を確認',quad:'share',due:at(n,'21:00'),from:'K'}),
-    mk({title:'本棚の整理',quad:'later'}),
-    mk({title:'ジムで1時間',quad:'later',due:at(n,'18:00'),repeat:'weekly'}),
-    mk({title:'ゴミ出し',quad:'now',due:T,done:true,doneAt}),
-    mk({title:'洗濯物をたたむ',quad:'later',done:true,doneAt}),
-    mk({title:'請求書の支払い',quad:'now',due:T,done:true,doneAt})
-  ]};
-}
+function seed(){return{me:'',inbox:[],tasks:[],samplesCleared:true}}
 const get=id=>S.tasks.find(t=>t.id===id);
 const open=q=>S.tasks.filter(t=>!t.done&&(!q||t.quad===q)).sort((a,b)=>dueKey(a)-dueKey(b)||a.createdAt-b.createdAt);
 
