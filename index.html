@@ -236,6 +236,9 @@ nav>*{pointer-events:auto}
 .sw-fg .t-title{font-size:14.5px}
 .t,.sw-fg{transition:transform .15s}
 .t.pressing,.sw.pressing .sw-fg{transform:scale(.97)}
+.sw.lifted{position:relative;z-index:5}
+.sw.lifted .sw-fg{transform:scale(1.02);box-shadow:0 8px 22px rgba(0,0,0,.18);background:var(--card);border-radius:12px}
+html[data-ink] .sw.lifted .sw-fg{background:var(--sheet)}
 .qi{display:grid;grid-template-columns:6px 6px;gap:2px;flex-shrink:0}
 .qi i{width:6px;height:6px;border-radius:2px;background:var(--soft2);display:block}
 .qi-now i:nth-child(1),.qi-plan i:nth-child(2),.qi-share i:nth-child(3),.qi-later i:nth-child(4){background:var(--acc)}
@@ -547,7 +550,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
       <div class="tf" id="tf-d"></div>
     </div>
     <div id="t-list"></div>
-    <div class="hint-s">右にスワイプで完了 ／ 左にスワイプで明日へ<br>長押しで削除</div>
+    <div class="hint-s">右にスワイプで完了 ／ 左にスワイプで明日へ<br>長押しで削除 ／ 長押しのまま上下で並べ替え</div>
   </section>
 
   <section class="view" id="v-share">
@@ -818,7 +821,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-28';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-29';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -937,7 +940,11 @@ function mk(o){return Object.assign({id:uid(),title:'',quad:'now',due:null,notif
 function sub(title,done){return{id:uid(),title,done:!!done}}
 function seed(){return{me:'',inbox:[],tasks:[],checklist:[],memos:[],memoExp:'none',samplesCleared:true}}
 const get=id=>S.tasks.find(t=>t.id===id);
-const open=q=>S.tasks.filter(t=>!t.done&&(!q||t.quad===q)).sort((a,b)=>dueKey(a)-dueKey(b)||a.createdAt-b.createdAt);
+// tasks the user has put in order by hand (t.ord, smaller = higher) come first, in that order; the rest follow by due date
+const taskCmp=(a,b)=>((a.ord==null)-(b.ord==null))||((a.ord||0)-(b.ord||0))||dueKey(a)-dueKey(b)||a.createdAt-b.createdAt;
+const open=q=>S.tasks.filter(t=>!t.done&&(!q||t.quad===q)).sort(taskCmp);
+// save a hand-made order: ids top to bottom
+function setTaskOrder(ids){const base=Date.now();ids.forEach((id,i)=>{const t=get(id);if(t)t.ord=base+i})}
 
 /* ---------- formatting ---------- */
 function fmtDue(t){
@@ -1112,7 +1119,7 @@ $('#mm-in').addEventListener('focus',updMemoRow);
 /* ---------- finger drags: shared helpers ---------- */
 var heldRender=false;
 // while a photo or memo is held, the screen is not rebuilt (a rebuilt node loses the finger and the page scrolls instead)
-function holding(){return !!(memoDrag||(phG&&phG.mode!=='wait'))}
+function holding(){return !!(memoDrag||taskDrag||(phG&&phG.mode!=='wait'))}
 const isDocSc=sc=>sc===document.scrollingElement||sc===document.documentElement||sc===document.body;
 function scrollerOf(el){
   for(let n=el&&el.parentElement;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){
@@ -1135,7 +1142,7 @@ function edgeScroll(st){
   st.raf=requestAnimationFrame(step);
 }
 /* edit a memo in its own sheet */
-var memoOpenId=null,memoDrag=null;
+var memoOpenId=null,memoDrag=null,taskDrag=null;
 function openMemo(id){if(!S.memos.find(x=>x.id===id))return;memoOpenId=id;renderMemoSheet();openLayer($('#sh-memo'));const ta=$('#me-text');autoH(ta)}
 function renderMemoSheet(){
   const m=S.memos.find(x=>x.id===memoOpenId);if(!m)return;
@@ -2147,6 +2154,25 @@ function onLong(){
   if(lp.t.matches('#m-grid .t'))return startDrag();
   lp.armed=true;sw=null;lp.t.classList.add('pressing');
 }
+/* a list row held down: move the finger up or down to change its place within its group (release without moving = menu) */
+function taskBox(r){const b=r.parentNode;return b&&b.matches('#t-list .box:not(.donebox),#qp-list .box,#mc-list .box')?b:null}
+function startTaskDrag(){
+  const r=lp.t,box=taskBox(r);if(!box||!r.isConnected)return false;
+  r.classList.remove('pressing');r.classList.add('lifted');
+  taskDrag={r,box,y:lp.y,before:[...box.children].map(n=>n.dataset.id).join()};
+  taskDrag.es={sc:scrollerOf(r),y:lp.y,on:true,tick:taskReorder};
+  return true;
+}
+// move the lifted row past the one under the finger, once the finger is beyond that row's middle
+function taskReorder(){
+  const d=taskDrag;if(!d)return;
+  const o=document.elementsFromPoint(innerWidth/2,d.y).map(n=>n.closest('.sw')).find(n=>n&&n.parentNode===d.box);
+  if(!o||o===d.r)return;
+  const kids=[...d.box.children],i=kids.indexOf(d.r),j=kids.indexOf(o);if(i<0||j<0)return;
+  const rc=o.getBoundingClientRect(),mid=rc.top+rc.height/2;
+  if(j>i?d.y<mid:d.y>mid)return;
+  d.box.insertBefore(d.r,j>i?o.nextSibling:o);
+}
 function startDrag(){
   if(!lp)return;const t=lp.t;
   const g=document.createElement('div');g.className='ghost';g.innerHTML=t.querySelector('.tx').innerHTML;document.body.appendChild(g);
@@ -2156,19 +2182,28 @@ function startDrag(){
 // drop targets: the four matrix cells and the サブタスク card below them
 function moveGhost(x,y){
   if(Math.hypot(x-drag.sx,y-drag.sy)>12)drag.moved=true;
+  drag.x=x;drag.y=y;
   drag.g.style.left=x+'px';drag.g.style.top=y+'px';
   const el=document.elementFromPoint(x,y),q=el&&el.closest('[data-drop]');
   $$('[data-drop]').forEach(c=>c.classList.toggle('hot',c===q));drag.over=q?q.dataset.drop:null;
 }
 document.addEventListener('pointermove',e=>{
   if(drag){moveGhost(e.clientX,e.clientY);return}
-  if(lp&&!lp.armed&&e.pointerId===lp.pid){if(Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8){clearTimeout(lp.timer);lp=null}}
+  if(!lp||e.pointerId!==lp.pid)return;
+  if(!lp.armed){if(Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8){clearTimeout(lp.timer);lp=null}return}
+  if(!taskDrag){if(Math.abs(e.clientY-lp.y)<=8||!startTaskDrag())return}
+  taskDrag.y=e.clientY;taskReorder();
+  taskDrag.es.y=e.clientY;edgeScroll(taskDrag.es);
 });
 document.addEventListener('touchmove',e=>{if(drag||(lp&&lp.armed))e.preventDefault()},{passive:false});
 function endDrag(e){
   const cancel=e&&e.type==='pointercancel';
   if(lp){
     clearTimeout(lp.timer);
+    if(taskDrag){const d=taskDrag;taskDrag=null;lp=null;d.es.on=false;d.r.classList.remove('lifted');heldRender=false;blockClick();
+      const ids=[...d.box.children].map(n=>n.dataset.id).filter(Boolean);
+      if(ids.join()!==d.before){setTaskOrder(ids);save()}
+      render();renderPad();return}
     if(lp.armed){const id=lp.t.dataset.id;lp.t.classList.remove('pressing');lp=null;blockClick();if(!cancel)openAct(id);return}
     lp=null;
   }
@@ -2177,6 +2212,25 @@ function endDrag(e){
   if(cancel)return;
   if(d.over&&d.over!==d.from)moveQuad(d.id,d.over);
   else if(!d.moved)openAct(d.id);
+  else if(d.over===d.from)matrixReorder(d);
+}
+// dropped inside its own cell: put it above or below the task under the finger
+function matrixReorder(d){
+  const el=document.elementFromPoint(d.x,d.y),o=el&&el.closest('#m-grid .t');
+  const ids=open(d.from).map(t=>t.id),i=ids.indexOf(d.id);if(i<0)return;
+  let j;
+  if(o&&o.dataset.id!==d.id&&o.closest('.q').dataset.q===d.from){
+    const rc=o.getBoundingClientRect();ids.splice(i,1);j=ids.indexOf(o.dataset.id);if(d.y>rc.top+rc.height/2)j++;
+  }else{
+    // below the last task (or above the first) of the cell
+    const ts=[...d.t.closest('.q').querySelectorAll('.t')];if(!ts.length)return;
+    if(d.y>ts[ts.length-1].getBoundingClientRect().bottom){ids.splice(i,1);j=ids.length}
+    else if(d.y<ts[0].getBoundingClientRect().top){ids.splice(i,1);j=0}
+    else return;
+  }
+  ids.splice(j,0,d.id);
+  if(ids.indexOf(d.id)===i)return;
+  setTaskOrder(ids);save();render();
 }
 
 /* ---------- long-press menu ---------- */
