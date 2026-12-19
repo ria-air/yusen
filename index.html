@@ -101,6 +101,14 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .ph.s4{grid-column:1/-1;aspect-ratio:4/3}
 .ph-x{width:24px;height:24px;line-height:24px}
 .ph-x::after{content:"";position:absolute;inset:-8px}
+.ph{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;transition:transform .15s,box-shadow .15s}
+.ph img{pointer-events:none;-webkit-user-drag:none}
+.ph.editing{overflow:visible;box-shadow:0 0 0 2px var(--ink);z-index:2}
+.ph.editing img{border-radius:10px}
+.ph.lifted{transform:scale(1.06);box-shadow:0 10px 24px rgba(0,0,0,.25),0 0 0 2px var(--ink);z-index:3}
+.ph-rs{position:absolute;right:-9px;bottom:-9px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;touch-action:none;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.ph-rs::after{content:"";position:absolute;inset:-10px}
+.ph-hint{grid-column:1/-1;font-size:11px;color:var(--mute);letter-spacing:.04em;text-align:center;padding:2px 0}
 .viewer-tools{display:flex;flex-direction:column;gap:10px;align-items:center;padding:12px 16px calc(var(--safe-b) + 16px)}
 .viewer-tools .lbl2{font-size:11px;color:rgba(255,255,255,.55);letter-spacing:.12em}
 .vt-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -116,6 +124,7 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 #sh-add.full .add-more{animation:fade .22s ease}
 #sh-add:not(.full){touch-action:none}
 .grab-zone{margin:-12px -22px 0;padding:12px 0 2px;touch-action:none;cursor:grab}
+#sh-add.full .grab-zone{position:sticky;top:-12px;background:var(--card);z-index:3;padding-bottom:8px}
 .add-more-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;font-size:11.5px;color:var(--mute);letter-spacing:.1em;padding:6px 0}
 .add-more-btn svg{transition:transform .2s}
 #sh-add.full .add-more-btn svg{transform:rotate(180deg)}
@@ -770,7 +779,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-19';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-20';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -1311,7 +1320,9 @@ function phShrink(file){return new Promise((res,rej)=>{
   img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('decode'))};img.src=u;
 })}
 function phThumbs(ids,ctx,removable){
-  return (ids||[]).map(id=>`<button type="button" class="ph s${phSize(id)}" data-act="ph-open" data-ph="${id}" data-ctx="${ctx}"><img data-phid="${id}" alt="">${removable?`<span class="ph-x" data-act="ph-x" data-ph="${id}" data-ctx="${ctx}">×</span>`:''}</button>`).join('');
+  const ed=id=>phEdit&&phEdit.id===id&&phEdit.ctx===ctx;
+  const out=(ids||[]).map(id=>`<button type="button" class="ph s${phSize(id)}${ed(id)?' editing':''}" data-act="ph-open" data-ph="${id}" data-ctx="${ctx}"><img data-phid="${id}" alt="" draggable="false">${removable&&!ed(id)?`<span class="ph-x" data-act="ph-x" data-ph="${id}" data-ctx="${ctx}">×</span>`:''}${ed(id)?`<span class="ph-rs" aria-label="大きさを変える"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 10v10H10M20 20L9 9"/></svg></span>`:''}</button>`).join('');
+  return out+((ids||[]).some(ed)?'<div class="ph-hint">つかんで移動 ・ 右下の丸を引っぱって大きさ ・ ほかをタップで終了</div>':'');
 }
 function phHydrate(){
   $$('img[data-phid]:not([src])').forEach(async img=>{
@@ -1375,6 +1386,48 @@ function setPhSize(sz){
   if(sz===1)delete S.phSz[p.id];else S.phSz[p.id]=sz;
   const o=phOwner(p);save();if(o)o.done();renderPhTools();
 }
+/* long-press a photo: it lifts and follows the finger to a new spot; then drag the corner dot to resize (snaps to 小/中/大) */
+var phEdit=null,phG=null;
+function phRedraw(){const o=phEdit&&phOwner(phEdit);if(o)o.done();const el=phEdit&&phEl();if(el&&phG&&phG.mode==='move')el.classList.add('lifted')}
+function phEl(){return phEdit&&$$(`.ph[data-ph="${phEdit.id}"]`).find(e=>e.dataset.ctx===phEdit.ctx)}
+function phEndEdit(){if(!phEdit)return;const p=phEdit;phEdit=null;const o=phOwner(p);if(o)o.done()}
+document.addEventListener('pointerdown',e=>{
+  const rs=e.target.closest('.ph-rs');
+  if(rs&&phEdit){e.preventDefault();phG={mode:'size',pid:e.pointerId};return}
+  const ph=e.target.closest('.ph[data-ph]');if(!ph||e.target.closest('.ph-x')||e.button>0)return;
+  const g={ph,x:e.clientX,y:e.clientY,pid:e.pointerId,mode:'wait'};phG=g;
+  g.timer=setTimeout(()=>{if(phG!==g)return;
+    if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
+    const host=ph.closest('[data-mid]');
+    phEdit={id:ph.dataset.ph,ctx:ph.dataset.ctx,mid:host&&host.dataset.mid};g.mode='move';phRedraw();
+  },380);
+});
+document.addEventListener('pointermove',e=>{
+  const g=phG;if(!g||e.pointerId!==g.pid)return;
+  if(g.mode==='wait'){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>8){clearTimeout(g.timer);phG=null}return}
+  const o=phOwner(phEdit);if(!o)return;
+  if(g.mode==='move'){
+    const el=document.elementFromPoint(e.clientX,e.clientY),over=el&&el.closest('.ph[data-ph]');
+    if(over&&over.dataset.ctx===phEdit.ctx&&over.dataset.ph!==phEdit.id){
+      const i=o.arr.indexOf(phEdit.id),j=o.arr.indexOf(over.dataset.ph);
+      if(i>=0&&j>=0){o.arr.splice(i,1);o.arr.splice(j,0,phEdit.id);phRedraw()}
+    }
+  }else if(g.mode==='size'){
+    const el=phEl(),row=el&&el.parentElement;if(!row)return;
+    // how far the corner is pulled from the photo's top-left (right or down both count), as a share of the row width
+    const r=row.getBoundingClientRect(),b=el.getBoundingClientRect();
+    const frac=Math.max(e.clientX-b.left,e.clientY-b.top)/r.width,sz=frac<.36?1:frac<.72?2:4;
+    if(sz!==phSize(phEdit.id)){S.phSz=S.phSz||{};if(sz===1)delete S.phSz[phEdit.id];else S.phSz[phEdit.id]=sz;
+      if(navigator.vibrate)try{navigator.vibrate(6)}catch(_){}phRedraw()}
+  }
+});
+function phUp(e){
+  const g=phG;if(!g||(e.pointerId!==g.pid))return;clearTimeout(g.timer);phG=null;
+  if(g.mode==='move'||g.mode==='size'){const el=phEl();if(el)el.classList.remove('lifted');save();suppressClick()}
+}
+document.addEventListener('pointerup',phUp);document.addEventListener('pointercancel',phUp);
+document.addEventListener('touchmove',e=>{if(phG&&phG.mode!=='wait')e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.ph'))e.preventDefault()});
 function movePhoto(dir){
   const p=phOpen;if(!p)return;const o=phOwner(p);if(!o)return;
   const i=o.arr.indexOf(p.id),j=i+dir;if(i<0||j<0||j>=o.arr.length)return;
@@ -1426,7 +1479,7 @@ function setAddFull(on){
   const sh=$('#sh-add');let y0=null,x0=0,moved=false;
   sh.addEventListener('pointerdown',e=>{
     const onGrab=!!e.target.closest('#add-grab');
-    if(!onGrab&&(sh.classList.contains('full')||e.target.closest('input,textarea')))return;
+    if(!onGrab&&(e.target.closest('input,textarea,.ph')||(sh.classList.contains('full')&&sh.scrollTop>0)))return;
     y0=e.clientY;x0=e.clientX;moved=false;
   });
   sh.addEventListener('pointermove',e=>{if(y0==null)return;if(Math.abs(e.clientY-y0)>8)moved=true});
@@ -1439,6 +1492,18 @@ function setAddFull(on){
     suppressClick();
   };
   sh.addEventListener('pointerup',end);sh.addEventListener('pointercancel',()=>{y0=null});
+  // In the open (detail) state the sheet scrolls, so the browser may take over the gesture; watch touches instead:
+  // a pull down that starts while the sheet is scrolled to the top folds the details away.
+  let t0=null;
+  sh.addEventListener('touchstart',e=>{
+    if(!sh.classList.contains('full')||e.touches.length!==1||e.target.closest('input,textarea,.ph'))return t0=null;
+    t0={y:e.touches[0].clientY,x:e.touches[0].clientX,top:sh.scrollTop<=0,dy:0,dx:0};
+  },{passive:true});
+  sh.addEventListener('touchmove',e=>{if(t0){t0.dy=e.touches[0].clientY-t0.y;t0.dx=e.touches[0].clientX-t0.x}},{passive:true});
+  sh.addEventListener('touchend',()=>{
+    const g=t0;t0=null;if(!g||!g.top||sh.scrollTop>0)return;
+    if(g.dy>60&&Math.abs(g.dx)<g.dy){setAddFull(false);suppressClick()}
+  });
 })();
 function suppressClick(){suppress=true;setTimeout(()=>{suppress=false},60)}
 function axDue(p){
@@ -1625,6 +1690,8 @@ function setView(v){
 let suppress=false;
 document.addEventListener('click',e=>{
   if(suppress){e.preventDefault();e.stopPropagation();return}
+  // while a photo is being arranged, a tap on it does nothing and a tap anywhere else finishes arranging
+  if(phEdit){e.preventDefault();if(!e.target.closest('.ph.editing'))phEndEdit();return}
   const tab=e.target.closest('[data-view]');if(tab){setView(tab.dataset.view);return}
   const pk=e.target.closest('[data-pick]');if(pk){const id=pk.dataset.pick;if(picked.has(id))picked.delete(id);else{if(picked.size>=30){toast('一度に送れるのは30件までです');return}picked.add(id)}renderSelect();return}
   if(e.target.closest('[data-act="tf-toggle"]')){tfOpen=!tfOpen;renderTF();return}
