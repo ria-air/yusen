@@ -62,9 +62,11 @@ input,textarea{font:inherit;color:inherit}
 .view.on{display:block;animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .date{font-size:13px;color:var(--mute);letter-spacing:.06em}
-h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-height:1.2}
-.head{display:grid;grid-template-columns:1fr auto;align-items:end;row-gap:0}
+h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-height:1.2;white-space:nowrap}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;row-gap:0}
 .head .date{align-self:center}
+.head .ring{justify-self:end}
+@media (max-width:350px){.head-btns{gap:6px}.head-btns .theme-btn{width:32px;height:32px}.head h1{font-size:30px}}
 .theme-btn{justify-self:end;width:34px;height:34px;border-radius:var(--rc);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--mute2);margin-bottom:6px}
 .head-btns{justify-self:end;display:flex;gap:8px;margin-bottom:6px}
 .head-btns .theme-btn{margin:0;text-decoration:none}
@@ -537,6 +539,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
       <div class="date" id="m-date"></div>
       <div class="head-btns">
         <button class="theme-btn sync-btn" data-act="sync" id="sync-btn" aria-label="同期する"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><i class="sync-dot" aria-hidden="true"></i></button>
+        <button class="theme-btn" data-act="fb" id="fb-btn" aria-label="意見箱"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></button>
         <a class="theme-btn" href="guide.html" target="_blank" rel="noopener" aria-label="使い方ガイド"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></a>
         <button class="theme-btn" data-act="theme" aria-label="デザインを変える"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A1.4 1.4 0 0 1 12 21z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/></svg></button>
       </div>
@@ -805,6 +808,18 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
     </div>
   </div>
 
+  <!-- feedback box -->
+  <div class="sheet" id="sh-fb">
+    <div class="grab"></div>
+    <div class="sh-t">意見箱</div>
+    <p class="sh-p">使ってみての感想や「こうなったらいいな」を気軽に送ってください。</p>
+    <textarea id="fb-text" class="me-text" rows="4" maxlength="2000" placeholder="ご意見・ご要望"></textarea>
+    <label class="flabel" for="fb-name">お名前（なくても大丈夫です）</label>
+    <input class="field" id="fb-name" maxlength="50" autocomplete="off">
+    <div class="acct-err" id="fb-err" role="alert"></div>
+    <button class="big" data-act="fb-send" id="fb-send">送る</button>
+  </div>
+
   <!-- send sheet -->
   <div class="sheet" id="sh-send">
     <div class="grab"></div>
@@ -852,7 +867,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-32';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-33';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -2105,6 +2120,8 @@ document.addEventListener('click',e=>{
       case'ring-modes':renderRingSheet();return openLayer($('#sh-ring'));
       case'sync':if(syncLongFired){syncLongFired=false;return}return user?syncNow(false):openAcct();
       case'sync-now':return syncNow(false);
+      case'fb':return openFb();
+      case'fb-send':return fbSend();
       case'account':back();return setTimeout(openAcct,80);
       case'acct-signup':return acctSignup();
       case'acct-magic':return acctMagic();
@@ -2392,6 +2409,21 @@ function getSB(){
     document.head.appendChild(s);
   });
   return sbLoading;
+}
+// feedback box: anyone can drop a note into the "feedback" table (insert only, no reading back)
+function openFb(){$('#fb-err').textContent='';if(!$('#fb-name').value&&S.me)$('#fb-name').value=S.me;openLayer($('#sh-fb'));setTimeout(()=>$('#fb-text').focus(),250)}
+let fbBusy=false;
+async function fbSend(){
+  const body=$('#fb-text').value.trim(),name=$('#fb-name').value.trim(),err=$('#fb-err');
+  if(!body){err.textContent='ご意見を書いてください。';return}
+  if(fbBusy)return;fbBusy=true;$('#fb-send').disabled=true;err.textContent='';
+  try{
+    const c=await getSB();
+    const {error}=await c.from('feedback').insert({body,name:name||null,ver:APP_VERSION});
+    if(error)throw error;
+    $('#fb-text').value='';back();toast('ありがとうございます。意見を送りました');
+  }catch(e){err.textContent=e&&e.message==='offline'?'インターネットにつながっていないようです。':'送れませんでした。少したってからもう一度お試しください。'}
+  finally{fbBusy=false;$('#fb-send').disabled=false}
 }
 function renderAcct(){
   const ready=syncReady();$("#sync-btn").hidden=!ready;$("#acct-row").hidden=!ready;
