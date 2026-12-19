@@ -304,7 +304,25 @@ html[data-ink] .qb.on{color:#F1EADF;background:linear-gradient(rgba(16,18,17,.25
 html[data-ink] .qsel button.on{color:#F1EADF;background:linear-gradient(rgba(16,18,17,.3),rgba(16,18,17,.5)),var(--tile) center/cover}
 html[data-ink] .fc{background:url(ink/art/smoke-trail.png) right -50px bottom -14px/auto 70% no-repeat,var(--card)}
 html[data-ink] .fc.fc-n{background:url(ink/art/smoke-trail.png) right -50px bottom -14px/auto 70% no-repeat,var(--soft)}
-html[data-ink] .card{background:url(ink/art/frame.png) right 14px bottom 10px/110px auto no-repeat,var(--card)}
+html[data-ink] .card{background:var(--card)}
+/* matrix pad */
+.card.pad{margin-top:14px}
+.pad .card-h{margin-bottom:4px}
+.pad-clear{display:block;margin:6px 0 0 auto;font-size:11.5px;color:var(--mute);letter-spacing:.08em;padding:4px 0}
+.pad-clear[hidden],.mm-row[hidden]{display:none}
+.memo{padding:10px 0;border-bottom:1px solid var(--line)}
+.memo-t{font-size:14.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.memo-m{display:flex;justify-content:space-between;align-items:center;margin-top:2px}
+.memo-exp{font-size:11px;color:var(--mute);letter-spacing:.06em;padding:3px 10px;margin-left:-10px;border-radius:var(--rp)}
+.memo-exp:active{background:var(--bg)}
+#mm-in{width:100%;border:0;outline:none;resize:none;background:none;font-size:14.5px;line-height:1.7;padding:8px 0 2px;min-height:34px}
+#mm-in::placeholder{color:var(--faint)}
+.mm-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.mm-exp{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--bg);border-radius:var(--rp);padding:3px}
+.mm-exp button{padding:8px 0;border-radius:var(--rp);font-size:11.5px;color:var(--mute2);white-space:nowrap}
+.mm-exp button.on{background:var(--acc);color:var(--on-acc)}
+.mm-add{padding:9px 16px;border-radius:var(--rp);background:var(--acc);color:var(--on-acc);font-size:12.5px;letter-spacing:.08em}
+html[data-ink] .mm-exp button.on,html[data-ink] .mm-add{background:linear-gradient(rgba(16,18,17,.35),rgba(16,18,17,.55)),url(ink/art/tile-smoke.jpg) center/cover;color:#F1EADF}
 html[data-ink] .seg i{height:6px;border-radius:2px;transform:skewX(-24deg)}
 html[data-ink] .seg i.on{background:var(--seg)}
 html[data-ink] .q.now .tag::before,html[data-ink] .qb.on::before{content:"";display:inline-block;width:13px;height:13px;margin-right:5px;vertical-align:-2px;background:url(ink/art/shuriken.png) center/contain no-repeat;filter:invert(.92)}
@@ -341,6 +359,23 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
       <span id="m-notice-t"></span>
     </button>
+    <div class="card pad" id="m-check">
+      <div class="card-h"><span>サブタスク</span><span class="mute" id="mc-c"></span></div>
+      <div id="mc-list"></div>
+      <input class="sub-in" id="mc-in" placeholder="＋ サブタスクを追加" enterkeyhint="done" autocomplete="off">
+      <button class="pad-clear" data-act="pad-clear" id="mc-clear" hidden>完了したものを消す</button>
+    </div>
+    <div class="card pad" id="m-memo">
+      <div class="card-h"><span>メモ</span><span class="mute" id="mm-c"></span></div>
+      <div id="mm-list"></div>
+      <textarea id="mm-in" rows="1" placeholder="＋ メモを書く"></textarea>
+      <div class="mm-row" id="mm-row" hidden>
+        <div class="mm-exp" id="mm-exp">
+          <button data-mexp="today">今日中</button><button data-mexp="3d">3日</button><button data-mexp="7d">1週間</button><button data-mexp="none">無期限</button>
+        </div>
+        <button class="mm-add" data-act="memo-add">追加</button>
+      </div>
+    </div>
   </section>
 
   <section class="view" id="v-time">
@@ -540,7 +575,7 @@ function load(){
         s.samplesCleared=true;
         try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
       }
-      return Object.assign({inbox:[],me:''},s);
+      return Object.assign({inbox:[],me:'',checklist:[],memos:[],memoExp:'none'},s);
     }
   }catch(e){}
   return seed();
@@ -548,7 +583,7 @@ function load(){
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function mk(o){return Object.assign({id:uid(),title:'',quad:'now',due:null,notifyAt:null,notified:false,repeat:null,subtasks:[],memo:'',tags:[],to:null,from:null,done:false,doneAt:null,createdAt:Date.now()},o)}
 function sub(title,done){return{id:uid(),title,done:!!done}}
-function seed(){return{me:'',inbox:[],tasks:[],samplesCleared:true}}
+function seed(){return{me:'',inbox:[],tasks:[],checklist:[],memos:[],memoExp:'none',samplesCleared:true}}
 const get=id=>S.tasks.find(t=>t.id===id);
 const open=q=>S.tasks.filter(t=>!t.done&&(!q||t.quad===q)).sort((a,b)=>dueKey(a)-dueKey(b)||a.createdAt-b.createdAt);
 
@@ -601,7 +636,54 @@ function renderMatrix(){
     $('#m-notice-t').innerHTML=`次の通知 <b>${when}</b> — ${esc(nx.title)}${perm==='default'?' <span class="mute small">（タップで通知を許可）</span>':''}`;
     nb.dataset.id=nx.id;nb.hidden=false;
   }else nb.hidden=true;
+  renderPad();
 }
+
+/* ---------- matrix pad: free checklist + expiring memos ---------- */
+const MEXP={today:'今日中',['3d']:'3日',['7d']:'1週間',none:'無期限'};
+const MEXP_ORDER=['today','3d','7d','none'];
+function expiryFor(k){
+  const n=new Date();
+  if(k==='today'){const d=new Date(n);d.setHours(23,59,59,0);return d.getTime()}
+  if(k==='3d')return n.getTime()+3*864e5;
+  if(k==='7d')return n.getTime()+7*864e5;
+  return null;
+}
+function expiryLabel(m){
+  if(!m.expiresAt)return'期限なし';
+  const left=m.expiresAt-Date.now();
+  if(left<36e5)return'まもなく消える';
+  if(ymd(new Date(m.expiresAt))===todayStr())return'今日中に消える';
+  return`あと${Math.ceil(left/864e5)}日で消える`;
+}
+function purgeMemos(){
+  const now=Date.now(),before=S.memos.length;
+  S.memos=S.memos.filter(m=>!m.expiresAt||m.expiresAt>now);
+  if(S.memos.length!==before)save();
+}
+function renderPad(){
+  purgeMemos();
+  const cl=S.checklist,done=cl.filter(x=>x.done).length;
+  $('#mc-c').textContent=cl.length?`${done} / ${cl.length}`:'';
+  $('#mc-list').innerHTML=cl.map(x=>`<div class="st${x.done?' done':''}" data-pid="${x.id}"><button class="sdot" data-act="pad-done" aria-label="完了"></button><span class="stt">${esc(x.title)}</span><button class="sdel" data-act="pad-del" aria-label="削除">×</button></div>`).join('');
+  $('#mc-clear').hidden=!done;
+  $('#mm-c').textContent=S.memos.length?String(S.memos.length):'';
+  $('#mm-list').innerHTML=S.memos.map(m=>`<div class="memo" data-mid="${m.id}"><div class="memo-t">${esc(m.text)}</div><div class="memo-m"><button class="memo-exp" data-act="memo-exp">${expiryLabel(m)}</button><button class="sdel" data-act="memo-del" aria-label="削除">×</button></div></div>`).join('');
+  $$('#mm-exp button').forEach(b=>b.classList.toggle('on',b.dataset.mexp===(S.memoExp||'none')));
+}
+function addMemo(){
+  const ta=$('#mm-in'),v=ta.value.trim();if(!v){ta.focus();return}
+  S.memos.unshift({id:uid(),text:v.slice(0,2000),createdAt:Date.now(),exp:S.memoExp||'none',expiresAt:expiryFor(S.memoExp||'none')});
+  ta.value='';autoH(ta);$('#mm-row').hidden=true;save();renderPad();
+  toast(S.memoExp&&S.memoExp!=='none'?`メモを追加 · ${MEXP[S.memoExp]}で消えます`:'メモを追加しました');
+}
+$('#mc-in').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
+  const v=e.target.value.trim();if(!v)return;
+  S.checklist.push({id:uid(),title:v.slice(0,200),done:false,createdAt:Date.now()});e.target.value='';save();renderPad();
+});
+$('#mm-in').addEventListener('input',e=>{autoH(e.target);$('#mm-row').hidden=!e.target.value.trim()});
+$('#mm-in').addEventListener('focus',e=>{$('#mm-row').hidden=!e.target.value.trim()});
 function row(t,doneStyle){
   return`<div class="sw" data-id="${t.id}"><div class="sw-bg"><span class="l">完了</span><span class="r">明日へ</span></div>
     <div class="sw-fg"><button class="cb${t.done?' on':''}" data-act="${t.done?'undone':'done'}" aria-label="完了"></button>
@@ -716,14 +798,14 @@ const back=()=>{if(layers.length)history.back()};
 
 /* ---------- actions ---------- */
 let undoSnap=null,toastTimer=null;
-function snap(){undoSnap=JSON.stringify({tasks:S.tasks,inbox:S.inbox})}
+function snap(){undoSnap=JSON.stringify({tasks:S.tasks,inbox:S.inbox,checklist:S.checklist,memos:S.memos})}
 function toast(msg,canUndo){
   $('#toast-m').textContent=msg;$('#toast-u').hidden=!canUndo;
   const t=$('#toast');t.classList.add('show');clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>t.classList.remove('show'),canUndo?4500:2200);
 }
 $('#toast-u').addEventListener('click',()=>{
-  if(!undoSnap)return;const o=JSON.parse(undoSnap);S.tasks=o.tasks;S.inbox=o.inbox;undoSnap=null;save();render();
+  if(!undoSnap)return;const o=JSON.parse(undoSnap);S.tasks=o.tasks;S.inbox=o.inbox;if(o.checklist)S.checklist=o.checklist;if(o.memos)S.memos=o.memos;undoSnap=null;save();render();
   $('#toast').classList.remove('show');
 });
 function nextDue(due,rep){
@@ -922,6 +1004,7 @@ document.addEventListener('click',e=>{
   if(suppress){e.preventDefault();e.stopPropagation();return}
   const tab=e.target.closest('[data-view]');if(tab){setView(tab.dataset.view);return}
   const pk=e.target.closest('[data-pick]');if(pk){const id=pk.dataset.pick;if(picked.has(id))picked.delete(id);else{if(picked.size>=30){toast('一度に送れるのは30件までです');return}picked.add(id)}renderSelect();return}
+  const mx=e.target.closest('[data-mexp]');if(mx){S.memoExp=mx.dataset.mexp;save();renderPad();$('#mm-in').focus();return}
   const thb=e.target.closest('[data-theme-id]');if(thb){S.theme=thb.dataset.themeId;save();applyTheme(S.theme);renderThemes();return}
   const sq=e.target.closest('[data-setq]');if(sq){const t=cur();if(t){t.quad=sq.dataset.setq;save();renderDetail();renderMatrix()}return}
   const aq=e.target.closest('[data-addq]');if(aq){addQ=aq.dataset.addq;syncAddQ();$('#add-input').focus();return}
@@ -956,6 +1039,13 @@ document.addEventListener('click',e=>{
       case'decline':return decline(a.dataset.iid);
       case'sub':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid,s=t&&t.subtasks.find(x=>x.id===sid);if(s){s.done=!s.done;save();render()}return}
       case'subdel':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid;if(t){t.subtasks=t.subtasks.filter(x=>x.id!==sid);save();render()}return}
+      case'pad-done':{const x=S.checklist.find(p=>p.id===a.closest('[data-pid]').dataset.pid);if(x){x.done=!x.done;save();renderPad()}return}
+      case'pad-del':{const id2=a.closest('[data-pid]').dataset.pid;snap();S.checklist=S.checklist.filter(p=>p.id!==id2);save();renderPad();toast('削除しました',true);return}
+      case'pad-clear':{snap();S.checklist=S.checklist.filter(p=>!p.done);save();renderPad();toast('完了したものを消しました',true);return}
+      case'memo-add':return addMemo();
+      case'memo-del':{const id2=a.closest('[data-mid]').dataset.mid;snap();S.memos=S.memos.filter(m=>m.id!==id2);save();renderPad();toast('メモを削除しました',true);return}
+      case'memo-exp':{const m=S.memos.find(x=>x.id===a.closest('[data-mid]').dataset.mid);if(!m)return;
+        const k=MEXP_ORDER[(MEXP_ORDER.indexOf(m.exp||'none')+1)%MEXP_ORDER.length];m.exp=k;m.expiresAt=expiryFor(k);save();renderPad();toast(k==='none'?'期限なしにしました':`${MEXP[k]}で消えるようにしました`);return}
       case'act-del':return actDelete();
       case'act-open':{const id2=actId;back();if(id2)setTimeout(()=>openDetail(id2),80);return}
       case'delete':{const t=cur();if(!t)return;snap();S.tasks=S.tasks.filter(x=>x.id!==t.id);save();back();toast('削除しました',true);return}
@@ -1065,6 +1155,12 @@ function fire(t){
   else{try{new Notification(t.title,opt)}catch(e){}}
 }
 setInterval(checkNotify,15000);
+// drop expired memos and refresh the "あと◯日" labels while the app stays open
+setInterval(()=>{
+  const n=S.memos.length;purgeMemos();
+  if(S.memos.length!==n)renderPad();
+  else $$('#mm-list .memo-exp').forEach((b,i)=>{const m=S.memos[i];if(m)b.textContent=expiryLabel(m)});
+},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkNotify();render()}});
 
 /* ---------- keyboard-aware sheets ---------- */
