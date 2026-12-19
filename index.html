@@ -145,6 +145,13 @@ nav>*{pointer-events:auto}
 .d-foot{position:fixed;left:0;right:0;bottom:0;padding:12px 22px calc(var(--safe-b) + 16px);max-width:480px;margin:0 auto;background:linear-gradient(to bottom,rgba(242,241,238,0),var(--bg) 30%)}
 .big{width:100%;height:56px;border-radius:999px;background:var(--ink);color:#fff;font-size:15px;font-weight:500;letter-spacing:.14em;transition:transform .15s}
 .big.ghostbtn{background:var(--card);color:var(--ink)}
+.big.danger{background:#A8402F;color:#fff}
+.sheet .big.act-2{margin-top:8px;background:var(--bg)}
+.act-t{font-size:18px;font-weight:500;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act-s{font-size:12px;color:var(--mute);margin-top:4px}
+.t,.sw-fg{transition:transform .15s}
+.t.pressing,.sw.pressing .sw-fg{transform:scale(.97)}
+.sw{-webkit-touch-callout:none}
 .addline{display:block;width:100%;margin-top:12px;padding:16px;border-radius:24px;border:1px dashed #C9C7C1;font-size:13px;color:var(--mute);letter-spacing:.1em}
 /* sheets */
 #scrim{position:fixed;inset:0;background:rgba(31,30,28,.3);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
@@ -202,7 +209,7 @@ nav>*{pointer-events:auto}
     <div class="date" id="t-date"></div>
     <h1>時間順</h1>
     <div id="t-list"></div>
-    <div class="hint-s">右にスワイプで完了 ／ 左にスワイプで明日へ</div>
+    <div class="hint-s">右にスワイプで完了 ／ 左にスワイプで明日へ<br>長押しで削除</div>
   </section>
 
   <section class="view" id="v-share">
@@ -324,6 +331,15 @@ nav>*{pointer-events:auto}
     <label class="flabel" for="send-me">あなたの名前</label>
     <input class="field" id="send-me" placeholder="佐藤" autocomplete="off">
     <button class="big" data-act="send-ok">リンクを作って送る</button>
+  </div>
+
+  <!-- long-press menu -->
+  <div class="sheet" id="sh-act">
+    <div class="grab"></div>
+    <div class="act-t" id="act-title"></div>
+    <div class="act-s" id="act-sub"></div>
+    <button class="big danger" data-act="act-del">削除</button>
+    <button class="big ghostbtn act-2" data-act="act-open">詳細を開く</button>
   </div>
 
   <div id="toast"><span id="toast-m"></span><button id="toast-u" hidden>元に戻す</button></div>
@@ -748,6 +764,8 @@ document.addEventListener('click',e=>{
       case'decline':return decline(a.dataset.iid);
       case'sub':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid,s=t&&t.subtasks.find(x=>x.id===sid);if(s){s.done=!s.done;save();render()}return}
       case'subdel':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid;if(t){t.subtasks=t.subtasks.filter(x=>x.id!==sid);save();render()}return}
+      case'act-del':return actDelete();
+      case'act-open':{const id2=actId;back();if(id2)setTimeout(()=>openDetail(id2),80);return}
       case'delete':{const t=cur();if(!t)return;snap();S.tasks=S.tasks.filter(x=>x.id!==t.id);save();back();toast('削除しました',true);return}
       case'detail-done':{const t=cur();if(!t)return;const id2=t.id,was=t.done;back();setTimeout(()=>was?uncomplete(id2):complete(id2),120);return}
     }
@@ -785,31 +803,57 @@ document.addEventListener('pointerup',endSwipe);document.addEventListener('point
 /* ---------- long-press drag between quadrants ---------- */
 let lp=null,drag=null;
 document.addEventListener('pointerdown',e=>{
-  const t=e.target.closest('#m-grid .t');if(!t||e.target.closest('.cb')||e.button>0)return;
-  lp={t,x:e.clientX,y:e.clientY,pid:e.pointerId};
-  lp.timer=setTimeout(()=>startDrag(),380);
+  const t=e.target.closest('#m-grid .t,.sw');if(!t||e.target.closest('.cb')||e.button>0)return;
+  lp={t,x:e.clientX,y:e.clientY,pid:e.pointerId,armed:false};
+  lp.timer=setTimeout(onLong,380);
 });
+function onLong(){
+  if(!lp)return;
+  if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
+  if(lp.t.matches('#m-grid .t'))return startDrag();
+  lp.armed=true;sw=null;lp.t.classList.add('pressing');
+}
 function startDrag(){
   if(!lp)return;const t=lp.t;
   const g=document.createElement('div');g.className='ghost';g.innerHTML=t.querySelector('.tx').innerHTML;document.body.appendChild(g);
-  drag={id:t.dataset.id,g,t,from:t.closest('.q').dataset.q,over:null};t.classList.add('dragging');
-  moveGhost(lp.x,lp.y);if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
+  drag={id:t.dataset.id,g,t,from:t.closest('.q').dataset.q,over:null,sx:lp.x,sy:lp.y,moved:false};t.classList.add('dragging');
+  moveGhost(lp.x,lp.y);
 }
 function moveGhost(x,y){
+  if(Math.hypot(x-drag.sx,y-drag.sy)>12)drag.moved=true;
   drag.g.style.left=x+'px';drag.g.style.top=y+'px';
   const el=document.elementFromPoint(x,y),q=el&&el.closest('.q[data-q]');
   $$('.q').forEach(c=>c.classList.toggle('hot',c===q));drag.over=q?q.dataset.q:null;
 }
 document.addEventListener('pointermove',e=>{
   if(drag){moveGhost(e.clientX,e.clientY);return}
-  if(lp&&e.pointerId===lp.pid){if(Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8){clearTimeout(lp.timer);lp=null}}
+  if(lp&&!lp.armed&&e.pointerId===lp.pid){if(Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8){clearTimeout(lp.timer);lp=null}}
 });
-document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
-function endDrag(){
-  if(lp){clearTimeout(lp.timer);lp=null}
+document.addEventListener('touchmove',e=>{if(drag||(lp&&lp.armed))e.preventDefault()},{passive:false});
+function endDrag(e){
+  const cancel=e&&e.type==='pointercancel';
+  if(lp){
+    clearTimeout(lp.timer);
+    if(lp.armed){const id=lp.t.dataset.id;lp.t.classList.remove('pressing');lp=null;blockClick();if(!cancel)openAct(id);return}
+    lp=null;
+  }
   if(!drag)return;const d=drag;drag=null;blockClick();
   d.g.remove();d.t.classList.remove('dragging');$$('.q').forEach(c=>c.classList.remove('hot'));
+  if(cancel)return;
   if(d.over&&d.over!==d.from)moveQuad(d.id,d.over);
+  else if(!d.moved)openAct(d.id);
+}
+
+/* ---------- long-press menu ---------- */
+let actId=null;
+function openAct(id){
+  const t=get(id);if(!t)return;actId=id;
+  $('#act-title').textContent=t.title;$('#act-sub').textContent=subLine(t);
+  openLayer($('#sh-act'));
+}
+function actDelete(){
+  const t=get(actId);actId=null;if(!t)return back();
+  snap();S.tasks=S.tasks.filter(x=>x.id!==t.id);save();back();toast('削除しました',true);
 }
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#m-grid .t,.sw'))e.preventDefault()});
