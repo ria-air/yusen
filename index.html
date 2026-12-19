@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#F2F1EE">
+<meta name="theme-color" content="#F1EADF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Noto+Sans+JP:wght@400;500&family=Noto+Serif+JP:wght@400;500&display=swap" rel="stylesheet">
-<script>try{var _q=new URLSearchParams(location.search),_t=_q.get('preview')||JSON.parse(localStorage.getItem('yusen.v1')||'{}').theme;if(_t){document.documentElement.dataset.theme=_t;if(/^(ink|inkdark|seigaiha)$/.test(_t))document.documentElement.dataset.ink='1'}}catch(e){}</script>
+<script>try{var _q=new URLSearchParams(location.search),_t=_q.get('preview')||JSON.parse(localStorage.getItem('yusen.v1')||'{}').theme||'ink';if(/^(inkdark|seigaiha)$/.test(_t))_t='ink';if(_t!=='stone'){document.documentElement.dataset.theme=_t;if(_t==='ink')document.documentElement.dataset.ink='1'}}catch(e){}</script>
 <style>
 :root{
   --bg:#F2F1EE;--card:#fff;--ink:#1F1E1C;
@@ -249,20 +249,6 @@ html[data-theme="ink"]{
   --danger:#8B3F45;--r:20px;--r2:14px;--r3:18px;--ring:#3E6B4F;--seg:linear-gradient(90deg,#1A1A1A,#3E6B4F 70%,#A9D36B);
   --qb-veil:rgba(250,247,240,.8);--card-shadow:0 6px 22px rgba(70,60,40,.1),inset 0 0 0 1px rgba(255,255,255,.6);
   --page-art:url(ink/art/smoke-trail.png) right -70px top 0/84% auto no-repeat,url(ink/art/emblem.png) right -30px bottom 84px/200px auto no-repeat}
-html[data-theme="inkdark"]{
-  --bg:#121514;--card:rgba(28,33,32,.78);--sheet:#1A1F1E;--ink:#ECE6DA;
-  --acc:#1A1F1E;--acc2:#2F3A3C;--on-acc:#ECE6DA;--acc-mute:#8FA39A;
-  --soft:rgba(36,42,41,.8);--soft2:#2C3332;--mute:#8E948F;--mute2:#AAB1AB;--line:rgba(255,255,255,.06);--line2:#3F4846;--faint:#5B6461;
-  --danger:#9E4850;--scrim:rgba(0,0,0,.6);--scheme:dark;--r:20px;--r2:14px;--r3:18px;--ring:#A9D36B;--seg:linear-gradient(90deg,#3E6B4F,#A9D36B 60%,#4FD1C5);
-  --qb-veil:rgba(24,28,27,.78);--card-shadow:0 8px 26px rgba(0,0,0,.4),inset 0 0 0 1px rgba(169,211,107,.14);
-  --page-art:linear-gradient(180deg,rgba(18,21,20,.35),#121514 300px) top/100% 300px no-repeat,url(ink/art/tile-smoke2.jpg) center top/100% 300px no-repeat,linear-gradient(rgba(18,21,20,.9),rgba(18,21,20,.9)),url(ink/art/tile-wave.jpg) 0 0/180px auto}
-html[data-theme="seigaiha"]{
-  --bg:#F1EADF;--card:rgba(251,248,242,.94);--sheet:#F8F4EC;--ink:#1F2524;
-  --acc:#2F3A3C;--acc2:#45535A;--on-acc:#F1EADF;--acc-mute:#9FB2AC;
-  --soft:rgba(229,222,208,.94);--soft2:#DFD6C6;--mute:#8C877C;--mute2:#5E5A52;--line:rgba(0,0,0,.07);--line2:#D3CAB9;--faint:#BFB6A6;
-  --danger:#8B3F45;--r:18px;--r2:12px;--r3:16px;--ring:#3E6B4F;--seg:linear-gradient(90deg,#2F3A3C,#3E6B4F);
-  --qb-veil:rgba(251,248,242,.86);--card-shadow:0 4px 16px rgba(70,60,40,.07),inset 0 0 0 1px rgba(255,255,255,.7);
-  --page-art:radial-gradient(ellipse 80% 55% at 50% 42%,#F1EADF 30%,rgba(241,234,223,.6) 75%,rgba(241,234,223,.3) 100%),url(ink/seigaiha-light.svg) 0 0/48px 24px}
 /* quadrant ↔ pattern */
 html[data-ink] .q.now,html[data-ink] [data-setq="now"],html[data-ink] [data-addq="now"],html[data-ink] .qi-now{--tile:url(ink/art/tile-smoke.jpg)}
 html[data-ink] .q.plan,html[data-ink] [data-setq="plan"],html[data-ink] [data-addq="plan"],html[data-ink] .qi-plan{--tile:url(ink/art/tile-ring.jpg)}
@@ -281,11 +267,6 @@ html[data-ink] .q .axis{color:rgba(241,234,223,.72);text-shadow:0 1px 4px rgba(0
 html[data-ink] .q .t-sub,html[data-ink] .q .more,html[data-ink] .q .empty{color:rgba(241,234,223,.62)}
 html[data-ink] .q .cb{border-color:rgba(241,234,223,.7)}
 html[data-ink] .q.hot{box-shadow:0 0 0 3px #A9D36B}
-html[data-theme="seigaiha"] .q:not(.now){color:var(--ink);background:linear-gradient(180deg,rgba(16,18,17,.25),rgba(16,18,17,.45)) top/100% 62px no-repeat,var(--tile) center 38%/100% auto no-repeat,var(--card);background-size:100% 62px,100% 62px,auto;background-position:top,center top,0 0;box-shadow:var(--card-shadow)}
-html[data-theme="seigaiha"] .q:not(.now) .cnt{color:#F1EADF}
-html[data-theme="seigaiha"] .q:not(.now) .axis{color:var(--mute);text-shadow:none;margin-top:18px}
-html[data-theme="seigaiha"] .q:not(.now) .t-sub,html[data-theme="seigaiha"] .q:not(.now) .more,html[data-theme="seigaiha"] .q:not(.now) .empty{color:var(--mute)}
-html[data-theme="seigaiha"] .q:not(.now) .cb{border-color:var(--mute)}
 /* header ornaments */
 html[data-ink] .head{position:relative}
 html[data-ink] .head h1{position:relative}
@@ -315,7 +296,6 @@ html[data-ink] .pg{position:relative}
 html[data-ink] .pg-top{position:relative}
 html[data-ink] .pg-top::after{content:"";position:absolute;left:58px;right:128px;top:12px;height:22px;background:url(ink/art/divider.png) center/auto 100% no-repeat}
 html[data-ink] #p-detail .pg::before{content:"";position:absolute;right:76px;top:calc(var(--safe-t) + 34px);width:46px;height:38px;background:url(ink/art/shuriken.png) center/contain no-repeat;transform:rotate(14deg);opacity:.9;pointer-events:none}
-html[data-theme="inkdark"] #p-detail .pg::before{filter:invert(.85)}
 
 html[data-ink] .d-meta{position:relative}
 html[data-ink] .d-meta::after{content:"";position:absolute;right:-8px;top:50%;width:170px;height:40px;margin-top:-22px;background:url(ink/art/smoke-trail.png) right center/contain no-repeat;opacity:.85;pointer-events:none;z-index:-1}
@@ -332,8 +312,6 @@ html[data-ink] .q.now .tag::before,html[data-ink] .qb.on::before{content:"";disp
 html[data-ink] .cb.on::before,html[data-ink] .st.done .sdot::before{content:"";position:absolute;inset:2px;background:var(--on-acc);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center/contain no-repeat}
-html[data-theme="inkdark"] .st.done .sdot{background:transparent;border-color:var(--ink)}
-html[data-theme="inkdark"] .st.done .sdot::before{background:var(--ink)}
 /* notched art buttons */
 html[data-ink] .big{border-radius:0;clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,22px 100%,0 50%)}
 html[data-ink] .big:not(.ghostbtn):not(.danger):not(.act-2){background:linear-gradient(rgba(16,18,17,.4),rgba(16,18,17,.62)),url(ink/art/tile-smoke2.jpg) center 60%/cover;color:#F1EADF}
@@ -1100,24 +1078,22 @@ if(window.visualViewport){
 
 /* ---------- themes ---------- */
 const THEMES=[
+  {id:'ink',name:'墨流し',bg:'#F1EADF',card:'#FAF7F0',acc:'#1A1A1A',soft:'#E4DDCF',r:5,ink:1,pv:'url(ink/art/emblem.png) center/78% auto no-repeat,#F1EADF'},
   {id:'stone',name:'ストーン',bg:'#F2F1EE',card:'#FFFFFF',acc:'#1F1E1C',soft:'#E7E5E0',r:7},
   {id:'midnight',name:'ミッドナイト',bg:'#161615',card:'#222120',acc:'#ECEAE4',soft:'#2B2A28',r:7},
   {id:'sage',name:'セージ',bg:'#ECEFE8',card:'#FBFCF9',acc:'#3D5244',soft:'#DCE4D7',r:7},
   {id:'terracotta',name:'テラコッタ',bg:'#F3ECE4',card:'#FFFCF8',acc:'#B4583C',soft:'#EBDFD2',r:7},
   {id:'mono',name:'モノ',bg:'#F3F3F3',card:'#FFFFFF',acc:'#000000',soft:'#E6E6E6',r:2},
-  {id:'serif',name:'明朝',bg:'#F5F1E8',card:'#FFFDF7',acc:'#2A2620',soft:'#EAE4D7',r:4,serif:true},
-  {id:'ink',name:'墨流し',bg:'#F1EADF',card:'#FAF7F0',acc:'#1A1A1A',soft:'#E4DDCF',r:5,ink:1,pv:'url(ink/art/emblem.png) center/78% auto no-repeat,#F1EADF'},
-  {id:'inkdark',name:'闇翠',bg:'#141716',card:'#1E2322',acc:'#3E6B4F',soft:'#262C2B',r:5,ink:1,pv:'url(ink/art/tile-smoke2.jpg) center/cover'},
-  {id:'seigaiha',name:'青海',bg:'#F1EADF',card:'#FAF6EE',acc:'#2F3A3C',soft:'#E5DED0',r:5,ink:1,pv:'url(ink/seigaiha-light.svg) 0 0/24px 12px,#F1EADF'}
+  {id:'serif',name:'明朝',bg:'#F5F1E8',card:'#FFFDF7',acc:'#2A2620',soft:'#EAE4D7',r:4,serif:true}
 ];
 function applyTheme(id){
-  const th=THEMES.find(x=>x.id===id)||THEMES[0],root=document.documentElement;
+  const th=THEMES.find(x=>x.id===(id||'ink'))||THEMES.find(x=>x.id==='ink'),root=document.documentElement;
   if(th.id==='stone')delete root.dataset.theme;else root.dataset.theme=th.id;
   if(th.ink)root.dataset.ink='1';else delete root.dataset.ink;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th.bg;
 }
 function renderThemes(){
-  const curT=S.theme||'stone';
+  const curT=THEMES.some(x=>x.id===S.theme)?S.theme:'ink';
   $('#themes').innerHTML=THEMES.map(th=>{const c=`border-radius:${th.r}px`;
     return`<button class="th${curT===th.id?' on':''}" data-theme-id="${th.id}"><span class="th-pv" style="background:${th.pv||th.bg}"><i style="background:${th.acc};${c}"></i><i style="background:${th.card};${c}"></i><i style="background:${th.card};${c}"></i><i style="background:${th.soft};${c}"></i></span><span${th.serif?' style="font-family:\'Noto Serif JP\',serif"':''}>${th.name}</span></button>`}).join('');
 }
