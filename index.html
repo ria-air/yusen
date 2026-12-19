@@ -317,7 +317,8 @@ html[data-ink] .pg-top::after{content:"";position:absolute;left:58px;right:128px
 html[data-ink] #p-detail .pg::before{content:"";position:absolute;right:76px;top:calc(var(--safe-t) + 34px);width:46px;height:38px;background:url(ink/art/shuriken.png) center/contain no-repeat;transform:rotate(14deg);opacity:.9;pointer-events:none}
 html[data-theme="inkdark"] #p-detail .pg::before{filter:invert(.85)}
 
-html[data-ink] .d-meta::after{content:"";display:block;width:210px;height:44px;margin:6px 0 -14px -8px;background:url(ink/art/smoke-trail.png) left center/contain no-repeat;opacity:.9}
+html[data-ink] .d-meta{position:relative}
+html[data-ink] .d-meta::after{content:"";position:absolute;right:-8px;top:50%;width:170px;height:40px;margin-top:-22px;background:url(ink/art/smoke-trail.png) right center/contain no-repeat;opacity:.85;pointer-events:none;z-index:-1}
 html[data-ink] .qb{color:var(--ink);background:linear-gradient(var(--qb-veil),var(--qb-veil)),var(--tile) center/cover;box-shadow:var(--card-shadow);border:0}
 html[data-ink] .qb.on{color:#F1EADF;background:linear-gradient(rgba(16,18,17,.25),rgba(16,18,17,.55)),var(--tile) center/cover;box-shadow:0 6px 16px rgba(20,18,14,.25),inset 0 0 0 1.5px #A9D36B}
 html[data-ink] .qsel button.on{color:#F1EADF;background:linear-gradient(rgba(16,18,17,.3),rgba(16,18,17,.5)),var(--tile) center/cover}
