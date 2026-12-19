@@ -80,7 +80,9 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .ph-row:empty{display:none}
 .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--bg);display:block;padding:0}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph.missing::after{content:"別の端末の写真";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.4;color:var(--mute);padding:4px}
+.ph.loading{background:linear-gradient(90deg,var(--line) 0%,transparent 50%,var(--line) 100%) 0 0/200% 100%;animation:phload 1.2s linear infinite}
+@keyframes phload{to{background-position:-200% 0}}
+.ph.missing::after{content:attr(data-miss);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.4;color:var(--mute);padding:4px}
 .ph-x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:22px;text-align:center}
 .ph-add{aspect-ratio:1;border-radius:10px;border:1px dashed var(--line2);color:var(--mute);font-size:11.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .cam{width:34px;height:34px;border-radius:var(--rc);display:flex;align-items:center;justify-content:center;color:var(--mute2);flex-shrink:0}
@@ -816,7 +818,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-27';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-28';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -907,6 +909,9 @@ function stamp(){
   const lj=JSON.stringify(S.labels||{});
   if(!first&&shadow.labels!==lj)S.labelsAt=now;
   shadow.labels=lj;
+  const pj=JSON.stringify(S.phPos||{});
+  if(!first&&shadow.phPos!==pj)S.phPosAt=now;
+  shadow.phPos=pj;
 }
 function demoData(){
   const p=n=>String(n).padStart(2,'0'),d=o=>{const x=new Date();x.setDate(x.getDate()+o);return`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`};
@@ -1551,15 +1556,25 @@ function phFlow(ids,ctx,textHTML){
   if(!has&&!textHTML)return'';
   return`<div class="flow-wrap"><div class="flow" data-ctx="${ctx}">${phFlowInner(ids,ctx,textHTML)}</div></div>${ed?'<div class="ph-hint">指でつかんで好きな位置へ ・ 右下の丸で好きな大きさに ・ ほかをタップで終了</div>':''}`;
 }
+// A photo not on this device is fetched from the server when logged in (and kept here for next time).
+async function phBlob(id){
+  let b=null;try{b=await phGet(id)}catch(e){}
+  if(!b&&user)b=await phFetch(id);
+  return b;
+}
 function phHydrate(){
   $$('img[data-phid]:not([src])').forEach(async img=>{
-    const id=img.dataset.phid;let u=phURL.get(id);
-    if(!u){let b=null;try{b=await phGet(id)}catch(e){}
-      if(!b){img.closest('.ph').classList.add('missing');img.setAttribute('src','data:,');img.style.visibility='hidden';return}
-      u=URL.createObjectURL(b);phURL.set(id,u)}
-    img.src=u;
+    const id=img.dataset.phid,box=img.closest('.ph');let u=phURL.get(id);
+    if(!u){img.setAttribute('src','data:,');img.style.visibility='hidden';
+      if(user&&box)box.classList.add('loading');
+      const b=await phBlob(id);if(box)box.classList.remove('loading');
+      if(!b){if(box){box.classList.add('missing');box.dataset.miss=user?'写真が見つかりません':'ログインすると表示されます'}return}
+      u=phURL.get(id)||URL.createObjectURL(b);phURL.set(id,u)}
+    img.style.visibility='';if(box)box.classList.remove('missing');img.src=u;
   });
 }
+// after logging in or syncing, try the photos that could not be shown again
+function phRetry(){$$('.ph.missing img[data-phid]').forEach(img=>{img.removeAttribute('src');img.closest('.ph').classList.remove('missing')});phHydrate()}
 let phTarget=null;
 function pickPhotos(target){phTarget=target;const f=$('#ph-file');f.value='';f.click()}
 $('#ph-file').addEventListener('change',async e=>{
@@ -1589,7 +1604,7 @@ let phOpen=null;
 function openPhoto(id,ctx,host){
   phOpen={id,ctx,mid:host&&host.dataset.mid};
   const img=$('#ph-img');img.removeAttribute('src');
-  const u=phURL.get(id);if(u)img.src=u;else phGet(id).then(b=>{if(b){const x=URL.createObjectURL(b);phURL.set(id,x);img.src=x}}).catch(()=>{});
+  const u=phURL.get(id);if(u)img.src=u;else phBlob(id).then(b=>{if(b){const x=phURL.get(id)||URL.createObjectURL(b);phURL.set(id,x);img.src=x}}).catch(()=>{});
   $('#ph-del').hidden=false;
   openLayer($('#ph-view'));
 }
@@ -1709,10 +1724,16 @@ function removePhoto(id,ctx,mid){
   else if(ctx==='add'){ax.photos=ax.photos.filter(x=>x!==id);renderAxPh();updHint()}
   else if(ctx==='memo'){const m=S.memos.find(x=>x.id===mid);if(m){snap();m.photos=(m.photos||[]).filter(x=>x!==id);if(!m.photos.length&&!m.text)S.memos=S.memos.filter(x=>x!==m);save();renderPad();toast('写真を消しました',true)}}
 }
-// Remove stored photos nothing points at any more (runs once, a little after start).
+// every photo some task or memo points at (plus ones picked for a task or memo not added yet)
+function phUsed(){
+  const used=new Set();for(const t of S.tasks)(t.photos||[]).forEach(x=>used.add(x));for(const m of S.memos)(m.photos||[]).forEach(x=>used.add(x));
+  try{memoPh.forEach(x=>used.add(x));(ax.photos||[]).forEach(x=>used.add(x))}catch(e){}
+  return used;
+}
+// Remove stored photos nothing points at any more (a little after start, and after each sync).
 async function phGC(){
   try{
-    const used=new Set();for(const t of S.tasks)(t.photos||[]).forEach(x=>used.add(x));for(const m of S.memos)(m.photos||[]).forEach(x=>used.add(x));
+    const used=phUsed();
     const keys=await phTx('readonly',st=>st.getAllKeys());
     if(S.phPos){let ch=false;for(const k in S.phPos)if(!used.has(k)){delete S.phPos[k];ch=true}if(ch)save()}
     if(S.phSz){delete S.phSz;save()}
@@ -2303,7 +2324,7 @@ function hasUnsynced(){
   if(!L)return true;
   for(const col of SYNC_COLS)for(const x of (S[col]||[]))if((x.updatedAt||0)>L)return true;
   for(const id in (S.deleted||{}))if(S.deleted[id]>L)return true;
-  return (S.labelsAt||0)>L;
+  return (S.labelsAt||0)>L||(S.phPosAt||0)>L;
 }
 function updSyncDot(){const b=$('#sync-btn');if(b)b.classList.toggle('dirty',!!user&&hasUnsynced())}
 // long-press the sync button to open the account sheet (log out etc.)
@@ -2375,7 +2396,67 @@ function mergeData(remote){
   out.inbox.sort((a,b)=>(b.at||0)-(a.at||0));
   const cutoff=Date.now()-60*864e5;for(const id in del)if(del[id]<cutoff)delete del[id];
   const remoteNewer=(remote.labelsAt||0)>(S.labelsAt||0);
-  return Object.assign(out,{deleted:del,labels:remoteNewer?(remote.labels||{}):(S.labels||{}),labelsAt:Math.max(remote.labelsAt||0,S.labelsAt||0)});
+  // photo layout: keep both sides' photos; where both moved the same photo, the side changed last wins
+  const posNewer=(remote.phPosAt||0)>(S.phPosAt||0),rp=remote.phPos||{},lp=S.phPos||{};
+  const phPos=posNewer?Object.assign({},lp,rp):Object.assign({},rp,lp);
+  return Object.assign(out,{deleted:del,labels:remoteNewer?(remote.labels||{}):(S.labels||{}),labelsAt:Math.max(remote.labelsAt||0,S.labelsAt||0),
+    phPos,phPosAt:Math.max(remote.phPosAt||0,S.phPosAt||0),phZ:Math.max(remote.phZ||0,S.phZ||0)});
+}
+/* ---------- photos on the server (Supabase Storage, bucket "photos", one folder per user) ---------- */
+const PH_BUCKET='photos';
+const phPath=id=>user.id+'/'+id+'.jpg';
+// ids this device knows are on the server, for the logged-in user
+function phUpGet(){let o=null;try{o=JSON.parse(localStorage.getItem('yusen.phup')||'null')}catch(e){}
+  return new Set(o&&user&&o.u===user.id?o.ids:[])}
+function phUpSet(set){try{localStorage.setItem('yusen.phup',JSON.stringify({u:user.id,ids:[...set]}))}catch(e){}}
+async function phPool(list,n,fn){let i=0;await Promise.all(Array.from({length:Math.min(n,list.length)},async()=>{while(i<list.length)await fn(list[i++])}))}
+const phFetching=new Map();
+function phFetch(id){
+  if(!user)return Promise.resolve(null);
+  if(!phFetching.has(id))phFetching.set(id,(async()=>{
+    try{const c=await getSB();const{data,error}=await c.storage.from(PH_BUCKET).download(phPath(id));
+      if(error||!data)return null;
+      const b=data.type==='image/jpeg'?data:new Blob([data],{type:'image/jpeg'});
+      try{await phPut(id,b)}catch(e){}
+      const up=phUpGet();up.add(id);phUpSet(up);
+      return b;
+    }catch(e){return null}finally{setTimeout(()=>phFetching.delete(id),0)}
+  })());
+  return phFetching.get(id);
+}
+// Send this device's photos the server does not have yet. Returns the ids sent and how many failed.
+async function phSend(c){
+  const up=phUpGet(),todo=[...phUsed()].filter(id=>!up.has(id)),sent=[];let fail=0;
+  await phPool(todo,3,async id=>{
+    let b=null;try{b=await phGet(id)}catch(e){}
+    if(!b)return;   // not on this device (another device sends it)
+    const{error}=await c.storage.from(PH_BUCKET).upload(phPath(id),b,{contentType:'image/jpeg',upsert:true,cacheControl:'31536000'});
+    if(error)fail++;else sent.push(id);
+  });
+  return{sent,fail};
+}
+// After a sync: bring down photos this device lacks, and drop server photos nothing uses any more.
+// A photo is removed from the server only once it is a day old, so one another device has just sent,
+// before its tasks arrive, is never taken for unused.
+async function phAfterSync(c){
+  try{
+    const used=phUsed();
+    const keys=new Set((await phTx('readonly',st=>st.getAllKeys()))||[]);
+    await phPool([...used].filter(id=>!keys.has(id)),3,phFetch);
+    const old=Date.now()-864e5,drop=[];
+    for(let off=0;;off+=1000){
+      const{data,error}=await c.storage.from(PH_BUCKET).list(user.id,{limit:1000,offset:off});
+      if(error||!data)break;
+      for(const f of data){const id=f.name.replace(/\.jpg$/,'');
+        if(f.id&&!used.has(id)&&Date.parse(f.created_at||0)<old)drop.push(id)}
+      if(data.length<1000)break;
+    }
+    if(drop.length){
+      const{error}=await c.storage.from(PH_BUCKET).remove(drop.map(phPath));
+      if(!error){const up=phUpGet();drop.forEach(id=>up.delete(id));phUpSet(up)}
+    }
+  }catch(e){}
+  phRetry();phGC();
 }
 async function syncNow(silent){
   if(syncing)return;
@@ -2390,12 +2471,17 @@ async function syncNow(silent){
     Object.assign(S,merged);
     shadow=null;stamp();                       // the merged copy is the new baseline
     purgeDone();                               // old completed tasks from the other device go too
-    const payload={v:1,tasks:S.tasks,memos:S.memos,inbox:S.inbox,deleted:S.deleted,labels:S.labels||{},labelsAt:S.labelsAt||0};
+    const ph=await phSend(c);                  // photos go up before the tasks that point at them
+    const payload={v:1,tasks:S.tasks,memos:S.memos,inbox:S.inbox,deleted:S.deleted,labels:S.labels||{},labelsAt:S.labelsAt||0,
+      phPos:S.phPos||{},phPosAt:S.phPosAt||0,phZ:S.phZ||0};
     const{error:e2}=await c.from('user_data').upsert({user_id:user.id,data:payload,updated_at:new Date().toISOString()});
     if(e2)throw e2;
+    if(ph.sent.length){const up=phUpGet();ph.sent.forEach(id=>up.add(id));phUpSet(up)}
     S.lastSync=Date.now();save();render();renderAcct();
-    if(!S.acctHint){S.acctHint=1;save();toast('同期しました · ボタンを長押しするとアカウント（ログアウト）')}
+    if(ph.fail)toast(`同期しました · 写真${ph.fail}枚を送れませんでした（次の同期でもう一度送ります）`);
+    else if(!S.acctHint){S.acctHint=1;save();toast('同期しました · ボタンを長押しするとアカウント（ログアウト）')}
     else if(!silent)toast('同期しました');else toast('ログインして同期しました');
+    phAfterSync(c);
   }catch(e){toast(jaAuthError(e)==='うまくいきませんでした。もう一度お試しください。'?'同期できませんでした。もう一度お試しください':jaAuthError(e))}
   finally{syncing=false;$('#sync-btn').classList.remove('busy')}
 }
@@ -2411,7 +2497,7 @@ function bootAuth(){
   if(!syncReady())return;
   let has=false;try{has=!!localStorage.getItem('yusen.auth')}catch(e){}
   if(has||/access_token=|type=(magiclink|signup|recovery)/.test(location.hash)||/[?&]code=/.test(location.search)){
-    getSB().then(c=>c.auth.getSession()).then(({data})=>{user=data&&data.session?data.session.user:null;renderAcct()}).catch(()=>{});
+    getSB().then(c=>c.auth.getSession()).then(({data})=>{user=data&&data.session?data.session.user:null;renderAcct();if(user)phRetry()}).catch(()=>{});
   }
 }
 if(DEMO){render();renderAcct();runDemo(DEMO)}
