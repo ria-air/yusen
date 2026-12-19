@@ -65,6 +65,21 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .head{display:grid;grid-template-columns:1fr auto;align-items:end;row-gap:0}
 .head .date{align-self:center}
 .theme-btn{justify-self:end;width:34px;height:34px;border-radius:var(--rc);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--mute2);margin-bottom:6px}
+.head-btns{justify-self:end;display:flex;gap:8px;margin-bottom:6px}
+.head-btns .theme-btn{margin:0;text-decoration:none}
+.head-btns [hidden],.acct-row[hidden]{display:none}
+.sync-btn{position:relative}
+.sync-btn.busy svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sync-dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:transparent}
+.sync-btn.in .sync-dot{background:#3E6B4F}
+.sync-btn.in{color:var(--ink)}
+.acct-row{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;padding:14px 16px;border-radius:var(--r2);background:var(--bg);font-size:13.5px;gap:10px}
+.acct-row .mute{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-err{font-size:12.5px;color:var(--danger);min-height:18px;margin-top:8px;line-height:1.6}
+.acct-link{display:block;margin:16px auto 0;font-size:12.5px;color:var(--mute2);text-decoration:underline;text-underline-offset:4px}
+#acct-in[hidden],#acct-out[hidden]{display:none}
+#acct-form .big{margin-top:8px}
 .ring{position:relative;width:52px;height:52px;margin-bottom:2px}
 .ring svg{width:52px;height:52px;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:3}
@@ -391,7 +406,11 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
   <section class="view on" id="v-matrix">
     <div class="head">
       <div class="date" id="m-date"></div>
-      <button class="theme-btn" data-act="theme" aria-label="デザインを変える"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A1.4 1.4 0 0 1 12 21z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/></svg></button>
+      <div class="head-btns">
+        <button class="theme-btn sync-btn" data-act="sync" id="sync-btn" aria-label="同期する"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg><i class="sync-dot" aria-hidden="true"></i></button>
+        <a class="theme-btn" href="guide.html" target="_blank" rel="noopener" aria-label="使い方ガイド"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></a>
+        <button class="theme-btn" data-act="theme" aria-label="デザインを変える"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A1.4 1.4 0 0 1 12 21z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/></svg></button>
+      </div>
       <h1>優先順位</h1>
       <div class="ring" aria-label="今日の進み具合">
         <svg viewBox="0 0 52 52"><circle id="ring-bg" cx="26" cy="26" r="23"/><circle id="ring-fg" cx="26" cy="26" r="23"/></svg>
@@ -551,6 +570,32 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
     <button class="big" data-act="ntf-ok">決定</button>
   </div>
 
+  <!-- account / sync sheet -->
+  <div class="sheet" id="sh-acct">
+    <div class="grab"></div>
+    <div class="sh-t">アカウントと同期</div>
+    <div id="acct-out">
+      <p class="sh-p">ログインすると、同じアカウントのスマホやパソコンとタスクを共有できます。ログインしなくても、今までどおり使えます。</p>
+      <form id="acct-form" autocomplete="on">
+        <label class="flabel" for="acct-email">メールアドレス</label>
+        <input class="field" id="acct-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com">
+        <label class="flabel" for="acct-pass">パスワード（6文字以上）</label>
+        <input class="field" id="acct-pass" type="password" autocomplete="current-password">
+        <div class="acct-err" id="acct-err" role="alert"></div>
+        <button class="big" type="submit" data-act="acct-login">ログイン</button>
+      </form>
+      <button class="big ghostbtn act-2" data-act="acct-signup">新規登録</button>
+      <button class="acct-link" data-act="acct-magic">パスワードなしで、メールのリンクでログイン</button>
+    </div>
+    <div id="acct-in" hidden>
+      <p class="sh-p"><span id="acct-email-show"></span> でログイン中</p>
+      <p class="sh-p" id="acct-last">まだ同期していません</p>
+      <p class="sh-p">マトリクス右上の更新ボタンを押したときだけ、ほかの端末と内容をやりとりします。</p>
+      <button class="big" data-act="sync-now">今すぐ同期</button>
+      <button class="big ghostbtn act-2" data-act="acct-logout">ログアウト</button>
+    </div>
+  </div>
+
   <!-- send sheet -->
   <div class="sheet" id="sh-send">
     <div class="grab"></div>
@@ -569,7 +614,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
     <div class="sh-t">デザイン</div>
     <div class="themes" id="themes"></div>
     <button class="big" data-act="back">決定</button>
-    <a class="guide-link" href="guide.html" target="_blank" rel="noopener">使い方ガイドを見る</a>
+    <button class="acct-row" data-act="account" id="acct-row" hidden><span>アカウントと同期</span><span class="mute" id="acct-row-state">ログインしていません</span></button>
     <div class="ver" id="app-ver"></div>
   </div>
 
@@ -591,7 +636,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-13';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-14';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -623,6 +668,7 @@ const local=d=>ymd(d)+'T'+hm(d);
 const OLD_SAMPLES=['見積書を山田さんへ送付','週次レポートの下書き','資格の勉強 第3章','来年の目標を書く','旅行の持ち物を確認','本棚の整理','ジムで1時間','ゴミ出し','洗濯物をたたむ','請求書の支払い'];
 // ?demo=<screen> shows sample data for the usage guide and never touches localStorage.
 const DEMO=new URLSearchParams(location.search).get('demo');
+let shadow=null;   // last saved form of each item, used to notice edits for syncing
 let S=load();
 function load(){
   if(DEMO)return demoData();
@@ -646,7 +692,24 @@ function load(){
   }catch(e){}
   return seed();
 }
-function save(){if(DEMO)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(DEMO)return;stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// Give every task / memo / inbox item an updatedAt, and remember deletions, so two devices can be merged.
+const SYNC_COLS=["tasks","memos","inbox"];
+function stamp(){
+  const now=Date.now(),first=!shadow;S.deleted=S.deleted||{};shadow=shadow||{};
+  for(const col of SYNC_COLS){
+    const prev=shadow[col],cur={};
+    for(const x of (S[col]||[])){
+      const {updatedAt,...rest}=x,j=JSON.stringify(rest);cur[x.id]=j;
+      if(!first&&prev&&prev[x.id]!==j)x.updatedAt=now;else if(!x.updatedAt)x.updatedAt=x.createdAt||x.at||now;
+    }
+    if(!first&&prev)for(const id in prev)if(!(id in cur))S.deleted[id]=now;
+    shadow[col]=cur;
+  }
+  const lj=JSON.stringify(S.labels||{});
+  if(!first&&shadow.labels!==lj)S.labelsAt=now;
+  shadow.labels=lj;
+}
 function demoData(){
   const p=n=>String(n).padStart(2,'0'),d=o=>{const x=new Date();x.setDate(x.getDate()+o);return`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`};
   const now=new Date().toISOString(),eod=new Date();eod.setHours(23,59,59,0);
@@ -1186,7 +1249,13 @@ document.addEventListener('click',e=>{
       case'notify':return openNtf();
       case'ntf-ok':return ntfOk();
       case'send':return openSend([curId]);
-      case'theme':renderThemes();return openLayer($('#sh-theme'));
+      case'theme':renderThemes();renderAcct();return openLayer($('#sh-theme'));
+      case'sync':return user?syncNow(false):openAcct();
+      case'sync-now':return syncNow(false);
+      case'account':back();return setTimeout(openAcct,80);
+      case'acct-signup':return acctSignup();
+      case'acct-magic':return acctMagic();
+      case'acct-logout':return acctLogout();
       case'sel-start':return setSel(true);
       case'sel-cancel':return setSel(false);
       case'sel-send':if(!picked.size){toast('送るタスクを選んでください');return}return openSend([...picked]);
@@ -1375,10 +1444,140 @@ if(!DEMO&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   }).catch(()=>{});
   try{if(sessionStorage.getItem('yusen.updated')){sessionStorage.removeItem('yusen.updated');setTimeout(()=>toast('新しいバージョンに更新しました'),400)}}catch(e){}
 }
-if(DEMO){render();runDemo(DEMO)}
+/* ---------- optional login + manual sync (Supabase) ---------- */
+// Public project values (the anon key is meant to be shipped in the page; row-level security protects the data).
+const SUPA_URL='';
+const SUPA_KEY='';
+const SUPA_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+let sb=null,sbLoading=null,user=null,syncing=false;
+const syncReady=()=>!!(SUPA_URL&&SUPA_KEY);
+function getSB(){
+  if(sb)return Promise.resolve(sb);
+  if(!syncReady())return Promise.reject(new Error('not-configured'));
+  if(!sbLoading)sbLoading=new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src=SUPA_LIB;s.async=true;
+    s.onload=()=>{try{
+      sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'yusen.auth'}});
+      sb.auth.onAuthStateChange((ev,session)=>{
+        const was=user;user=session?session.user:null;renderAcct();
+        if(ev==='SIGNED_IN'&&!was&&user)syncNow(true);   // first sign-in on this device: merge right away
+      });
+      res(sb);
+    }catch(e){rej(e)}};
+    s.onerror=()=>{sbLoading=null;rej(new Error('offline'))};
+    document.head.appendChild(s);
+  });
+  return sbLoading;
+}
+function renderAcct(){
+  const ready=syncReady();$("#sync-btn").hidden=!ready;$("#acct-row").hidden=!ready;
+  const b=$('#sync-btn');if(b){b.classList.toggle('in',!!user);b.setAttribute('aria-label',user?'同期する':'ログインして同期')}
+  const st=$('#acct-row-state');if(st)st.textContent=user?user.email:'ログインしていません';
+  $('#acct-in').hidden=!user;$('#acct-out').hidden=!!user;
+  if(user){
+    $('#acct-email-show').textContent=user.email||'';
+    $('#acct-last').textContent=S.lastSync?`最終同期：${md(new Date(S.lastSync))} ${hm(new Date(S.lastSync))}`:'まだ同期していません';
+  }
+}
+function acctErr(msg){$('#acct-err').textContent=msg||''}
+function jaAuthError(e){
+  const m=(e&&e.message)||'';
+  if(/Invalid login credentials/i.test(m))return'メールアドレスかパスワードが違います。';
+  if(/Email not confirmed/i.test(m))return'メールアドレスの確認がまだです。届いたメールのリンクを開いてください。';
+  if(/already registered|already been registered/i.test(m))return'このメールアドレスはすでに登録されています。ログインしてください。';
+  if(/Password should be at least/i.test(m))return'パスワードは6文字以上にしてください。';
+  if(/rate limit|too many/i.test(m))return'少し時間をおいてから、もう一度お試しください。';
+  if(/valid email|invalid email/i.test(m))return'メールアドレスの形が正しくありません。';
+  if(m==='offline'||/fetch/i.test(m))return'通信できませんでした。電波の良いところでもう一度お試しください。';
+  if(m==='not-configured')return'同期はまだ準備中です。';
+  return'うまくいきませんでした。もう一度お試しください。';
+}
+const redirectTo=()=>location.origin+location.pathname;
+function acctInputs(needPass){
+  const email=$('#acct-email').value.trim(),pass=$('#acct-pass').value;
+  if(!email){acctErr('メールアドレスを入れてください。');$('#acct-email').focus();return null}
+  if(needPass&&pass.length<6){acctErr('パスワードは6文字以上にしてください。');$('#acct-pass').focus();return null}
+  acctErr('');return{email,pass};
+}
+async function acctLogin(){
+  const v=acctInputs(true);if(!v)return;
+  try{const c=await getSB();const{error}=await c.auth.signInWithPassword({email:v.email,password:v.pass});if(error)throw error;
+    $('#acct-pass').value='';back();toast('ログインしました');
+  }catch(e){acctErr(jaAuthError(e))}
+}
+async function acctSignup(){
+  const v=acctInputs(true);if(!v)return;
+  try{const c=await getSB();const{data,error}=await c.auth.signUp({email:v.email,password:v.pass,options:{emailRedirectTo:redirectTo()}});if(error)throw error;
+    $('#acct-pass').value='';
+    if(data&&data.session){back();toast('登録してログインしました')}
+    else acctErr('確認メールを送りました。メールのリンクを開くと登録が完了します。');
+  }catch(e){acctErr(jaAuthError(e))}
+}
+async function acctMagic(){
+  const v=acctInputs(false);if(!v)return;
+  try{const c=await getSB();const{error}=await c.auth.signInWithOtp({email:v.email,options:{emailRedirectTo:redirectTo()}});if(error)throw error;
+    acctErr('ログイン用のリンクをメールで送りました。このスマホでメールを開いてリンクをタップしてください。');
+  }catch(e){acctErr(jaAuthError(e))}
+}
+async function acctLogout(){
+  try{const c=await getSB();await c.auth.signOut()}catch(e){}
+  user=null;renderAcct();back();toast('ログアウトしました。この端末のタスクはそのまま残ります');
+}
+// Merge another device's copy into ours: newest edit of each item wins, deletions win over older edits.
+function mergeData(remote){
+  const del=Object.assign({},remote.deleted||{});
+  for(const [id,t] of Object.entries(S.deleted||{}))del[id]=Math.max(del[id]||0,t);
+  const out={};
+  for(const col of SYNC_COLS){
+    const map=new Map();
+    for(const x of (remote[col]||[]))if(x&&x.id)map.set(x.id,x);
+    for(const x of (S[col]||[])){const r=map.get(x.id);if(!r||(x.updatedAt||0)>=(r.updatedAt||0))map.set(x.id,x)}
+    out[col]=[...map.values()].filter(x=>!(del[x.id]&&del[x.id]>=(x.updatedAt||0)));
+  }
+  out.memos.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  out.inbox.sort((a,b)=>(b.at||0)-(a.at||0));
+  const cutoff=Date.now()-60*864e5;for(const id in del)if(del[id]<cutoff)delete del[id];
+  const remoteNewer=(remote.labelsAt||0)>(S.labelsAt||0);
+  return Object.assign(out,{deleted:del,labels:remoteNewer?(remote.labels||{}):(S.labels||{}),labelsAt:Math.max(remote.labelsAt||0,S.labelsAt||0)});
+}
+async function syncNow(silent){
+  if(syncing)return;
+  if(!user){openAcct();return}
+  syncing=true;$('#sync-btn').classList.add('busy');
+  try{
+    stamp();
+    const c=await getSB();
+    const{data:row,error:e1}=await c.from('user_data').select('data').eq('user_id',user.id).maybeSingle();
+    if(e1)throw e1;
+    const merged=mergeData((row&&row.data)||{});
+    Object.assign(S,merged);
+    shadow=null;stamp();                       // the merged copy is the new baseline
+    const payload={v:1,tasks:S.tasks,memos:S.memos,inbox:S.inbox,deleted:S.deleted,labels:S.labels||{},labelsAt:S.labelsAt||0};
+    const{error:e2}=await c.from('user_data').upsert({user_id:user.id,data:payload,updated_at:new Date().toISOString()});
+    if(e2)throw e2;
+    S.lastSync=Date.now();save();render();renderAcct();
+    if(!silent)toast('同期しました');else toast('ログインして同期しました');
+  }catch(e){toast(jaAuthError(e)==='うまくいきませんでした。もう一度お試しください。'?'同期できませんでした。もう一度お試しください':jaAuthError(e))}
+  finally{syncing=false;$('#sync-btn').classList.remove('busy')}
+}
+function openAcct(){
+  if(!syncReady()){toast('同期はまだ準備中です');return}
+  acctErr('');renderAcct();openLayer($('#sh-acct'));
+  getSB().catch(()=>{});
+}
+$('#acct-form').addEventListener('submit',e=>{e.preventDefault();acctLogin()});
+// Restore a saved login (or finish an email-link login) without loading the library for people who never log in.
+function bootAuth(){
+  if(!syncReady())return;
+  let has=false;try{has=!!localStorage.getItem('yusen.auth')}catch(e){}
+  if(has||/access_token=|type=(magiclink|signup|recovery)/.test(location.hash)||/[?&]code=/.test(location.search)){
+    getSB().then(c=>c.auth.getSession()).then(({data})=>{user=data&&data.session?data.session.user:null;renderAcct()}).catch(()=>{});
+  }
+}
+if(DEMO){render();renderAcct();runDemo(DEMO)}
 else{
   window.addEventListener('hashchange',checkIncoming);
-  render();checkIncoming();checkNotify();
+  stamp();render();checkIncoming();checkNotify();renderAcct();bootAuth();
 }
 // Puts the app into the state each guide screenshot needs.
 function runDemo(screen){
