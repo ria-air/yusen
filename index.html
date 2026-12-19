@@ -241,76 +241,106 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 #toast button{color:var(--on-acc);background:var(--acc2);border-radius:var(--rp);padding:7px 14px;font-size:12px;letter-spacing:.06em}
 #toast button[hidden]{display:none}
 @media (max-width:360px){.tabs button{padding:12px 12px;font-size:12px}h1{font-size:30px}}
-/* ===== ink presets ===== */
+/* ===== ink presets (artwork from the user's design sheet) ===== */
 html[data-theme="ink"]{
-  --bg:#F1EADF;--card:rgba(250,247,240,.82);--sheet:#F8F4EC;--ink:#1A1A1A;
-  --acc:#1A1A1A;--acc2:#2F3A3C;--on-acc:#F1EADF;--acc-mute:#9DB0A2;
-  --soft:rgba(228,221,207,.82);--soft2:#E2DACB;--mute:#8C877C;--mute2:#5E5A52;--line:rgba(0,0,0,.07);--line2:#D3CAB9;--faint:#BFB6A6;
-  --danger:#8B3F45;--r:22px;--r2:16px;--r3:20px;
-  --ink-line:#3A3F3C;--seg:linear-gradient(90deg,#253B30,#3E6B4F);--ring:#3E6B4F;--acc-line:rgba(255,255,255,.06);
-  --card-shadow:0 6px 22px rgba(70,60,40,.08),inset 0 0 0 1px rgba(255,255,255,.65);
-  --deco-bg:url(ink/ink-bg-light.svg) center top/cover no-repeat,radial-gradient(ellipse 75% 50% at 40% 48%,#F1EADF 35%,rgba(241,234,223,0) 85%),url(ink/seigaiha-light.svg) 0 0/48px 24px;
-  --corner:url(ink/ink-corner-light.svg);--now-bg:url(ink/ink-corner-dark.svg) right bottom/auto 62% no-repeat}
+  --bg:#F1EADF;--card:rgba(250,247,240,.86);--sheet:#F8F4EC;--ink:#1A1A1A;
+  --acc:#1A1A1A;--acc2:#2F3A3C;--on-acc:#F1EADF;--acc-mute:#A9B5AC;
+  --soft:rgba(228,221,207,.86);--soft2:#E2DACB;--mute:#8C877C;--mute2:#5E5A52;--line:rgba(0,0,0,.07);--line2:#D3CAB9;--faint:#BFB6A6;
+  --danger:#8B3F45;--r:20px;--r2:14px;--r3:18px;--ring:#3E6B4F;--seg:linear-gradient(90deg,#1A1A1A,#3E6B4F 70%,#A9D36B);
+  --qb-veil:rgba(250,247,240,.8);--card-shadow:0 6px 22px rgba(70,60,40,.1),inset 0 0 0 1px rgba(255,255,255,.6);
+  --page-art:url(ink/art/smoke-trail.png) right -70px top 0/84% auto no-repeat,url(ink/art/emblem.png) right -30px bottom 84px/200px auto no-repeat}
 html[data-theme="inkdark"]{
-  --bg:#141716;--card:rgba(30,35,34,.72);--sheet:#1B201F;--ink:#ECE6DA;
-  --acc:#1E2423;--acc2:#2F3A3C;--on-acc:#ECE6DA;--acc-mute:#8FA39A;
-  --soft:rgba(38,44,43,.75);--soft2:#2C3332;--mute:#8E948F;--mute2:#AAB1AB;--line:rgba(255,255,255,.06);--line2:#3F4846;--faint:#5B6461;
-  --danger:#9E4850;--scrim:rgba(0,0,0,.6);--scheme:dark;--r:22px;--r2:16px;--r3:20px;
-  --ink-line:#6E7C76;--seg:linear-gradient(90deg,#A9D36B,#4FD1C5);--ring:#A9D36B;--acc-line:rgba(169,211,107,.45);
-  --card-shadow:0 8px 26px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.09);
-  --deco-bg:url(ink/ink-bg-dark.svg) center top/cover no-repeat,radial-gradient(ellipse 75% 50% at 40% 45%,#141716 35%,rgba(20,23,22,0) 85%),url(ink/seigaiha-dark.svg) 0 0/48px 24px;
-  --corner:url(ink/ink-corner-dark.svg);--now-bg:url(ink/ink-corner-dark.svg) right bottom/auto 62% no-repeat}
+  --bg:#121514;--card:rgba(28,33,32,.78);--sheet:#1A1F1E;--ink:#ECE6DA;
+  --acc:#1A1F1E;--acc2:#2F3A3C;--on-acc:#ECE6DA;--acc-mute:#8FA39A;
+  --soft:rgba(36,42,41,.8);--soft2:#2C3332;--mute:#8E948F;--mute2:#AAB1AB;--line:rgba(255,255,255,.06);--line2:#3F4846;--faint:#5B6461;
+  --danger:#9E4850;--scrim:rgba(0,0,0,.6);--scheme:dark;--r:20px;--r2:14px;--r3:18px;--ring:#A9D36B;--seg:linear-gradient(90deg,#3E6B4F,#A9D36B 60%,#4FD1C5);
+  --qb-veil:rgba(24,28,27,.78);--card-shadow:0 8px 26px rgba(0,0,0,.4),inset 0 0 0 1px rgba(169,211,107,.14);
+  --page-art:linear-gradient(180deg,rgba(18,21,20,.35),#121514 300px) top/100% 300px no-repeat,url(ink/art/tile-smoke2.jpg) center top/100% 300px no-repeat,linear-gradient(rgba(18,21,20,.9),rgba(18,21,20,.9)),url(ink/art/tile-wave.jpg) 0 0/180px auto}
 html[data-theme="seigaiha"]{
-  --bg:#F1EADF;--card:rgba(251,248,242,.9);--sheet:#F8F4EC;--ink:#1F2524;
+  --bg:#F1EADF;--card:rgba(251,248,242,.94);--sheet:#F8F4EC;--ink:#1F2524;
   --acc:#2F3A3C;--acc2:#45535A;--on-acc:#F1EADF;--acc-mute:#9FB2AC;
-  --soft:rgba(229,222,208,.9);--soft2:#DFD6C6;--mute:#8C877C;--mute2:#5E5A52;--line:rgba(0,0,0,.07);--line2:#D3CAB9;--faint:#BFB6A6;
-  --danger:#8B3F45;--r:18px;--r2:14px;--r3:16px;
-  --ink-line:#4A5556;--seg:linear-gradient(90deg,#2F3A3C,#3E6B4F);--ring:#3E6B4F;--acc-line:rgba(255,255,255,.06);
-  --card-shadow:0 4px 16px rgba(70,60,40,.06),inset 0 0 0 1px rgba(255,255,255,.7);
-  --deco-bg:radial-gradient(ellipse 80% 55% at 50% 45%,#F1EADF 30%,rgba(241,234,223,.55) 70%,rgba(241,234,223,.25) 100%),url(ink/seigaiha-light.svg) 0 0/48px 24px;
-  --corner:none;--now-bg:url(ink/seigaiha-acc.svg) 0 0/48px 24px}
+  --soft:rgba(229,222,208,.94);--soft2:#DFD6C6;--mute:#8C877C;--mute2:#5E5A52;--line:rgba(0,0,0,.07);--line2:#D3CAB9;--faint:#BFB6A6;
+  --danger:#8B3F45;--r:18px;--r2:12px;--r3:16px;--ring:#3E6B4F;--seg:linear-gradient(90deg,#2F3A3C,#3E6B4F);
+  --qb-veil:rgba(251,248,242,.86);--card-shadow:0 4px 16px rgba(70,60,40,.07),inset 0 0 0 1px rgba(255,255,255,.7);
+  --page-art:radial-gradient(ellipse 80% 55% at 50% 42%,#F1EADF 30%,rgba(241,234,223,.6) 75%,rgba(241,234,223,.3) 100%),url(ink/seigaiha-light.svg) 0 0/48px 24px}
+/* quadrant ↔ pattern */
+html[data-ink] .q.now,html[data-ink] [data-setq="now"],html[data-ink] [data-addq="now"],html[data-ink] .qi-now{--tile:url(ink/art/tile-smoke.jpg)}
+html[data-ink] .q.plan,html[data-ink] [data-setq="plan"],html[data-ink] [data-addq="plan"],html[data-ink] .qi-plan{--tile:url(ink/art/tile-ring.jpg)}
+html[data-ink] .q.share,html[data-ink] [data-setq="share"],html[data-ink] [data-addq="share"],html[data-ink] .qi-share{--tile:url(ink/art/tile-wave.jpg)}
+html[data-ink] .q.later,html[data-ink] [data-setq="later"],html[data-ink] [data-addq="later"],html[data-ink] .qi-later{--tile:url(ink/art/tile-kunai.jpg)}
+/* page backgrounds */
 html[data-ink] body{background:transparent}
-html[data-ink] body::before{content:"";position:fixed;inset:0;background:var(--deco-bg);z-index:-1;pointer-events:none}
-html[data-ink] .page{background:var(--deco-bg),var(--bg)}
+html[data-ink] body::before{content:"";position:fixed;inset:0;background:var(--page-art),var(--bg);z-index:-1;pointer-events:none}
+html[data-ink] .page{background:var(--page-art),var(--bg)}
 html[data-ink] .sheet{background:var(--sheet)}
-html[data-ink] .q,html[data-ink] .card,html[data-ink] .box,html[data-ink] .fc,html[data-ink] .qb,html[data-ink] .tabs,html[data-ink] .circ,html[data-ink] .scard,html[data-ink] .blank,html[data-ink] .sendall,html[data-ink] .notice,html[data-ink] .theme-btn,html[data-ink] .ring{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--card-shadow)}
-html[data-ink] .ring{border-radius:50%;background:var(--card)}
+/* matrix: art cards */
+html[data-ink] .q{color:#F1EADF;background:linear-gradient(180deg,rgba(16,18,17,.05) 0%,rgba(16,18,17,.45) 42%,rgba(16,18,17,.93) 100%),var(--tile) center/cover;box-shadow:0 10px 26px rgba(20,18,14,.22),inset 0 0 0 1px rgba(241,234,223,.12)}
+html[data-ink] .q .tag{background:rgba(16,18,17,.62);color:#F1EADF;box-shadow:inset 0 0 0 1px rgba(241,234,223,.22);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+html[data-ink] .q .cnt{font-weight:400;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+html[data-ink] .q .axis{color:rgba(241,234,223,.72);text-shadow:0 1px 4px rgba(0,0,0,.7)}
+html[data-ink] .q .t-sub,html[data-ink] .q .more,html[data-ink] .q .empty{color:rgba(241,234,223,.62)}
+html[data-ink] .q .cb{border-color:rgba(241,234,223,.7)}
+html[data-ink] .q.hot{box-shadow:0 0 0 3px #A9D36B}
+html[data-theme="seigaiha"] .q:not(.now){color:var(--ink);background:linear-gradient(180deg,rgba(16,18,17,.25),rgba(16,18,17,.45)) top/100% 62px no-repeat,var(--tile) center 38%/100% auto no-repeat,var(--card);background-size:100% 62px,100% 62px,auto;background-position:top,center top,0 0;box-shadow:var(--card-shadow)}
+html[data-theme="seigaiha"] .q:not(.now) .cnt{color:#F1EADF}
+html[data-theme="seigaiha"] .q:not(.now) .axis{color:var(--mute);text-shadow:none;margin-top:18px}
+html[data-theme="seigaiha"] .q:not(.now) .t-sub,html[data-theme="seigaiha"] .q:not(.now) .more,html[data-theme="seigaiha"] .q:not(.now) .empty{color:var(--mute)}
+html[data-theme="seigaiha"] .q:not(.now) .cb{border-color:var(--mute)}
+/* header ornaments */
+html[data-ink] .head{position:relative}
+html[data-ink] .head h1{position:relative}
+html[data-ink] .head h1::after{content:"";display:block;width:190px;height:22px;margin-top:2px;background:url(ink/art/divider.png) left center/auto 100% no-repeat}
+html[data-ink] .ring{border-radius:50%;background:var(--card);box-shadow:var(--card-shadow)}
+html[data-ink] #ring-fg{stroke:var(--ring)}
+html[data-ink] .legend{position:relative;z-index:1}
+html[data-ink] .legend span{background:var(--card);padding:4px 9px;border-radius:var(--rp);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-ink] .theme-btn,html[data-ink] .circ,html[data-ink] .tabs,html[data-ink] .notice,html[data-ink] .box,html[data-ink] .scard,html[data-ink] .blank,html[data-ink] .sendall,html[data-ink] .card,html[data-ink] .fc{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--card-shadow)}
 html[data-ink] .notice{background:var(--soft)}
+/* tabs / fab use the art */
+html[data-ink] .tabs button.on,html[data-ink] .fab,html[data-ink] .send{background:linear-gradient(rgba(16,18,17,.35),rgba(16,18,17,.55)),url(ink/art/tile-smoke.jpg) center/cover;color:#F1EADF;box-shadow:inset 0 0 0 1px rgba(169,211,107,.35)}
+html[data-ink] .fab{width:58px;height:58px;box-shadow:0 8px 22px rgba(20,18,14,.3),inset 0 0 0 1px rgba(169,211,107,.4)}
+/* lists */
 html[data-ink] .sw-fg{background:transparent}
 html[data-ink] .sw.swiping .sw-fg{background:var(--sheet)}
-html[data-ink] .q.now{background:var(--now-bg),var(--acc);box-shadow:var(--card-shadow),inset 0 0 0 1px var(--acc-line)}
-html[data-ink] .inbox{background:var(--now-bg),var(--acc);box-shadow:inset 0 0 0 1px var(--acc-line)}
-html[data-ink] .card,html[data-ink] .fc{background:var(--corner) right bottom/auto 100% no-repeat,var(--card)}
-html[data-ink] .fc.fc-n{background:var(--corner) right bottom/auto 100% no-repeat,var(--soft)}
-html[data-ink] #ring-fg{stroke:var(--ring)}
-html[data-ink] .seg i.on{background:var(--seg)}
-html[data-ink] h1,html[data-ink] #d-title{letter-spacing:.06em}
-/* shuriken mark on "now" */
-html[data-ink] .q.now .tag::before,html[data-ink] .qb.on::before{content:"";display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;background:currentColor;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath fill-rule='evenodd' d='M0-48L11-11L48 0L11 11L0 48L-11 11L-48 0L-11-11Z M0-7A7 7 0 1 0 0 7A7 7 0 1 0 0-7Z'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath fill-rule='evenodd' d='M0-48L11-11L48 0L11 11L0 48L-11 11L-48 0L-11-11Z M0-7A7 7 0 1 0 0 7A7 7 0 1 0 0-7Z'/%3E%3C/svg%3E") center/contain no-repeat}
-html[data-ink] .qb.on{box-shadow:var(--card-shadow),inset 0 0 0 1px var(--acc-line)}
-/* crimson diamonds */
-html[data-ink] .card-h>span:first-child::before,html[data-ink] .card .lbl::before,html[data-ink] .sh-t::before,html[data-ink] .glabel>span:first-child::before{content:"";display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:linear-gradient(135deg,#C97C80,var(--danger));margin:0 9px 0 1px;vertical-align:1px}
-html[data-ink] .fc small::after{content:"";display:inline-block;width:6px;height:6px;transform:rotate(45deg);background:linear-gradient(135deg,#C97C80,var(--danger));margin-left:7px;vertical-align:1px}
-/* divider with star */
+html[data-ink] .qi{width:26px;height:26px;border-radius:7px;background:var(--tile) center/cover;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+html[data-ink] .qi i{display:none}
+html[data-ink] .glabel>span:first-child::before,html[data-ink] .card-h>span:first-child::before,html[data-ink] .card .lbl::before,html[data-ink] .sh-t::before,html[data-ink] .lbl::before{content:"";display:inline-block;width:14px;height:12px;margin:0 7px 0 0;vertical-align:-1px;background:url(ink/art/diamond.png) center/contain no-repeat}
+html[data-ink] .inbox{background:linear-gradient(180deg,rgba(16,18,17,.35),rgba(16,18,17,.9)),url(ink/art/tile-smoke2.jpg) center/cover;color:#F1EADF}
+html[data-ink] .inbox .acts button{background:rgba(16,18,17,.6);color:#F1EADF;box-shadow:inset 0 0 0 1px rgba(241,234,223,.2)}
+html[data-ink] .inbox .acts button.pri{background:#F1EADF;color:#1A1A1A}
+html[data-ink] .inbox .from,html[data-ink] .inbox .ttls li span{color:rgba(241,234,223,.7)}
+html[data-ink] .sendall{background:url(ink/art/smoke-trail.png) right -40px center/auto 140% no-repeat,var(--card)}
+/* detail page */
+html[data-ink] .pg{position:relative}
 html[data-ink] .pg-top{position:relative}
-html[data-ink] .pg-top::before{content:"";position:absolute;left:62px;right:62px;top:22.5px;height:1px;background:linear-gradient(90deg,transparent,var(--ink-line) 15%,var(--ink-line) 85%,transparent);opacity:.55}
-html[data-ink] .pg-top::after{content:"";position:absolute;left:50%;top:16px;width:14px;height:14px;margin-left:-7px;background:var(--ink-line);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath d='M0-50L9-9L50 0L9 9L0 50L-9 9L-50 0L-9-9Z'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath d='M0-50L9-9L50 0L9 9L0 50L-9 9L-50 0L-9-9Z'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-ink] .pg-top::after{content:"";position:absolute;left:58px;right:128px;top:12px;height:22px;background:url(ink/art/divider.png) center/auto 100% no-repeat}
+html[data-ink] #p-detail .pg::before{content:"";position:absolute;right:76px;top:calc(var(--safe-t) + 34px);width:46px;height:38px;background:url(ink/art/shuriken.png) center/contain no-repeat;transform:rotate(14deg);opacity:.9;pointer-events:none}
+html[data-theme="inkdark"] #p-detail .pg::before{filter:invert(.85)}
+
+html[data-ink] .d-meta::after{content:"";display:block;width:210px;height:44px;margin:6px 0 -14px -8px;background:url(ink/art/smoke-trail.png) left center/contain no-repeat;opacity:.9}
+html[data-ink] .qb{color:var(--ink);background:linear-gradient(var(--qb-veil),var(--qb-veil)),var(--tile) center/cover;box-shadow:var(--card-shadow);border:0}
+html[data-ink] .qb.on{color:#F1EADF;background:linear-gradient(rgba(16,18,17,.25),rgba(16,18,17,.55)),var(--tile) center/cover;box-shadow:0 6px 16px rgba(20,18,14,.25),inset 0 0 0 1.5px #A9D36B}
+html[data-ink] .qsel button.on{color:#F1EADF;background:linear-gradient(rgba(16,18,17,.3),rgba(16,18,17,.5)),var(--tile) center/cover}
+html[data-ink] .fc{background:url(ink/art/smoke-trail.png) right -50px bottom -14px/auto 70% no-repeat,var(--card)}
+html[data-ink] .fc.fc-n{background:url(ink/art/smoke-trail.png) right -50px bottom -14px/auto 70% no-repeat,var(--soft)}
+html[data-ink] .card{background:url(ink/art/frame.png) right 14px bottom 10px/110px auto no-repeat,var(--card)}
+html[data-ink] .seg i{height:6px;border-radius:2px;transform:skewX(-24deg)}
+html[data-ink] .seg i.on{background:var(--seg)}
+html[data-ink] .q.now .tag::before,html[data-ink] .qb.on::before{content:"";display:inline-block;width:13px;height:13px;margin-right:5px;vertical-align:-2px;background:url(ink/art/shuriken.png) center/contain no-repeat;filter:invert(.92)}
 /* check marks */
 html[data-ink] .cb.on::before,html[data-ink] .st.done .sdot::before{content:"";position:absolute;inset:2px;background:var(--on-acc);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center/contain no-repeat}
-html[data-theme="inkdark"] .cb.on,html[data-theme="inkdark"] .st.done .sdot{background:transparent;border-color:var(--ink)}
-html[data-theme="inkdark"] .cb.on::before,html[data-theme="inkdark"] .st.done .sdot::before{background:var(--ink)}
-/* notched buttons */
-html[data-ink] .big{border-radius:0;clip-path:polygon(20px 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,20px 100%,0 50%)}
-html[data-theme="inkdark"] .big:not(.ghostbtn):not(.danger){background:linear-gradient(180deg,#232A29,#151918);box-shadow:inset 0 1px 0 rgba(169,211,107,.5),inset 0 -1px 0 rgba(169,211,107,.5)}
-html[data-ink] .d-foot{background:linear-gradient(90deg,transparent,var(--ink-line) 12%,var(--ink-line) 88%,transparent) center calc(50% - 2px)/100% 1px no-repeat,linear-gradient(to bottom,transparent,var(--bg) 35%)}
-html[data-ink] .d-foot .big{display:block;width:78%;margin:0 auto}
-html[data-theme="inkdark"] .tabs button.on,html[data-theme="inkdark"] .fab,html[data-theme="inkdark"] .chips button.on,html[data-theme="inkdark"] .qsel button.on,html[data-theme="inkdark"] .send{box-shadow:inset 0 0 0 1px var(--acc-line)}
+html[data-theme="inkdark"] .st.done .sdot{background:transparent;border-color:var(--ink)}
+html[data-theme="inkdark"] .st.done .sdot::before{background:var(--ink)}
+/* notched art buttons */
+html[data-ink] .big{border-radius:0;clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,22px 100%,0 50%)}
+html[data-ink] .big:not(.ghostbtn):not(.danger):not(.act-2){background:linear-gradient(rgba(16,18,17,.4),rgba(16,18,17,.62)),url(ink/art/tile-smoke2.jpg) center 60%/cover;color:#F1EADF}
+html[data-ink] .d-foot .big{display:block;width:70%;margin:0 auto}
+html[data-ink] .d-foot::before{content:"";position:absolute;left:4px;top:50%;width:64px;height:12px;margin-top:-4px;background:url(ink/art/divider.png) center/contain no-repeat;transform:scaleX(-1)}
+html[data-ink] .d-foot{background:linear-gradient(to bottom,transparent,var(--bg) 35%)}
+html[data-ink] .d-foot::after{content:"";position:absolute;right:4px;top:50%;width:64px;height:12px;margin-top:-4px;background:url(ink/art/divider.png) center/contain no-repeat}
+html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,17,.75)),url(ink/art/tile-smoke.jpg) center/cover;color:#F1EADF}
 </style>
 </head>
 <body>
@@ -1075,8 +1105,8 @@ const THEMES=[
   {id:'terracotta',name:'テラコッタ',bg:'#F3ECE4',card:'#FFFCF8',acc:'#B4583C',soft:'#EBDFD2',r:7},
   {id:'mono',name:'モノ',bg:'#F3F3F3',card:'#FFFFFF',acc:'#000000',soft:'#E6E6E6',r:2},
   {id:'serif',name:'明朝',bg:'#F5F1E8',card:'#FFFDF7',acc:'#2A2620',soft:'#EAE4D7',r:4,serif:true},
-  {id:'ink',name:'墨流し',bg:'#F1EADF',card:'#FAF7F0',acc:'#1A1A1A',soft:'#E4DDCF',r:5,ink:1,pv:'url(ink/ink-bg-light.svg) center/cover,#F1EADF'},
-  {id:'inkdark',name:'闇翠',bg:'#141716',card:'#1E2322',acc:'#3E6B4F',soft:'#262C2B',r:5,ink:1,pv:'url(ink/ink-bg-dark.svg) center/cover,#141716'},
+  {id:'ink',name:'墨流し',bg:'#F1EADF',card:'#FAF7F0',acc:'#1A1A1A',soft:'#E4DDCF',r:5,ink:1,pv:'url(ink/art/emblem.png) center/78% auto no-repeat,#F1EADF'},
+  {id:'inkdark',name:'闇翠',bg:'#141716',card:'#1E2322',acc:'#3E6B4F',soft:'#262C2B',r:5,ink:1,pv:'url(ink/art/tile-smoke2.jpg) center/cover'},
   {id:'seigaiha',name:'青海',bg:'#F1EADF',card:'#FAF6EE',acc:'#2F3A3C',soft:'#E5DED0',r:5,ink:1,pv:'url(ink/seigaiha-light.svg) 0 0/24px 12px,#F1EADF'}
 ];
 function applyTheme(id){
