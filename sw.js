@@ -1,5 +1,5 @@
 // Keep in step with APP_VERSION in index.html.
-const CACHE = 'yusen-2026.12.19-14';
+const CACHE = 'yusen-2026.12.19-15';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -80,7 +80,16 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .acct-link{display:block;margin:16px auto 0;font-size:12.5px;color:var(--mute2);text-decoration:underline;text-underline-offset:4px}
 #acct-in[hidden],#acct-out[hidden]{display:none}
 #acct-form .big{margin-top:8px}
-.ring{position:relative;width:52px;height:52px;margin-bottom:2px}
+.ring{position:relative;width:52px;height:52px;margin-bottom:2px;cursor:pointer;color:inherit}
+.ring:active{transform:scale(.95)}
+.ring-l{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;font-style:normal;font-size:10px;color:var(--mute);letter-spacing:.04em;white-space:nowrap}
+.ring-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:13px 16px;border-radius:var(--r2);background:var(--bg);margin-top:6px}
+.ring-opt.on{background:var(--acc);color:var(--on-acc)}
+.ring-opt .ro-l{display:flex;flex-direction:column;min-width:0}
+.ring-opt b{font-weight:500;font-size:14px}
+.ring-opt small{font-size:11.5px;color:var(--mute);margin-top:2px;line-height:1.5}
+.ring-opt.on small{color:var(--acc-mute)}
+.ring-opt .ro-n{font-size:15px;flex-shrink:0}
 .ring svg{width:52px;height:52px;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:3}
 #ring-bg{stroke:var(--soft2)}
@@ -412,10 +421,11 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
         <button class="theme-btn" data-act="theme" aria-label="デザインを変える"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-4 3.5h-2a2 2 0 0 0-1.5 3.3A1.4 1.4 0 0 1 12 21z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/></svg></button>
       </div>
       <h1>優先順位</h1>
-      <div class="ring" aria-label="今日の進み具合">
+      <button class="ring" data-act="ring" aria-label="進み具合の数え方を変える">
         <svg viewBox="0 0 52 52"><circle id="ring-bg" cx="26" cy="26" r="23"/><circle id="ring-fg" cx="26" cy="26" r="23"/></svg>
         <span id="ring-t">0/0</span>
-      </div>
+        <em class="ring-l" id="ring-l"></em>
+      </button>
     </div>
     <div class="grid" id="m-grid"></div>
     <div class="legend"><span>左 = 緊急 ／ 右 = 緊急でない</span><span>上 = 重要</span></div>
@@ -618,6 +628,13 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
     <div class="ver" id="app-ver"></div>
   </div>
 
+  <!-- progress ring options -->
+  <div class="sheet" id="sh-ring">
+    <div class="grab"></div>
+    <div class="sh-t">進み具合の数え方</div>
+    <div id="ring-opts"></div>
+  </div>
+
   <!-- long-press menu -->
   <div class="sheet" id="sh-act">
     <div class="grab"></div>
@@ -636,7 +653,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-14';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-15';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -769,14 +786,51 @@ function render(){
   if(isOpen('p-quad'))renderQuad();
   if(isOpen('p-detail'))renderDetail();
 }
+/* what the progress ring counts */
+const RING_MODES=[
+  ['auto','おまかせ','今日までのものと「{now}」の枠（これまでの数え方）'],
+  ['today','今日まで','期限が今日のものと、期限切れのもの'],
+  ['today_none','今日まで＋期限なし','上に加えて、期限のないタスクも'],
+  ['week','今週まで','7日以内が期限のもの（完了は直近7日分）'],
+  ['now','「{now}」の枠','いちばん大事な枠の消化具合'],
+  ['all','すべて','登録されているタスク全部（完了済みも含む）']
+];
+const ringFill=s=>s.replace('{now}',qName('now'));
+function ringModeLabel(m){const r=RING_MODES.find(x=>x[0]===m)||RING_MODES[0];return m==='auto'?'':ringFill(r[1]).replace(/[「」]/g,'')}
+function ringCount(m){
+  const T=todayStr(),W=ymd(addDays(new Date(),6)),wk=Date.now()-7*864e5;
+  const dk=t=>t.due?t.due.slice(0,10):null;
+  const inScope=t=>{const k=dk(t);switch(m){
+    case'today':return!!k&&k<=T;
+    case'today_none':return!k||k<=T;
+    case'week':return!!k&&k<=W;
+    case'now':return t.quad==='now';
+    case'all':return true;
+    default:return t.quad==='now'||(!!k&&k<=T);}};
+  const doneCounts=t=>{
+    if(m==='all')return true;
+    if(!t.doneAt)return false;
+    const d=new Date(t.doneAt);
+    if(m==='week')return d.getTime()>=wk&&inScope(t);
+    if(ymd(d)!==T)return false;
+    return m==='auto'?true:inScope(t);      // "おまかせ" keeps the original rule: anything finished today counts
+  };
+  let done=0,open=0;
+  for(const t of S.tasks){if(t.done){if(doneCounts(t))done++}else if(inScope(t))open++}
+  return[done,done+open];
+}
+function renderRingSheet(){
+  const cur=S.ringMode||'auto';
+  $('#ring-opts').innerHTML=RING_MODES.map(([k,l,d])=>{const[a,b]=ringCount(k);
+    return`<button class="ring-opt${cur===k?' on':''}" data-ring="${k}"><span class="ro-l"><b>${esc(ringFill(l))}</b><small>${esc(ringFill(d))}</small></span><span class="ro-n">${a}/${b}</span></button>`}).join('');
+}
 function renderMatrix(){
   const now=new Date(),T=todayStr();
   $('#m-date').textContent=dateLabel(now);
-  const doneToday=S.tasks.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T).length;
-  const openToday=S.tasks.filter(t=>!t.done&&(t.quad==='now'||(t.due&&t.due.slice(0,10)<=T))).length;
-  const total=doneToday+openToday,C=2*Math.PI*23;
-  const fg=$('#ring-fg');fg.style.strokeDasharray=C;fg.style.strokeDashoffset=total?C*(1-doneToday/total):C;
-  $('#ring-t').textContent=`${doneToday}/${total}`;
+  const [doneN,total]=ringCount(S.ringMode||'auto'),C=2*Math.PI*23;
+  const fg=$('#ring-fg');fg.style.strokeDasharray=C;fg.style.strokeDashoffset=total?C*(1-doneN/total):C;
+  $('#ring-t').textContent=`${doneN}/${total}`;
+  $('#ring-l').textContent=ringModeLabel(S.ringMode||'auto');
   $('#m-grid').innerHTML=ORDER.map(q=>{
     const list=open(q),show=list.slice(0,3),Q=QUADS[q];
     return`<div class="q ${q}" data-q="${q}" data-drop="${q}">
@@ -1222,6 +1276,7 @@ document.addEventListener('click',e=>{
     if(f.q.length===ORDER_ALL.length)f.q=[];save();renderTime();return}
   const td=e.target.closest('[data-tfd]');if(td){const f=tf();f.d=td.dataset.tfd;save();renderTime();return}
   if(e.target.closest('[data-act="tf-clear"]')){S.tf={q:[],d:'all',date:''};save();renderTime();return}
+  const rg=e.target.closest('[data-ring]');if(rg){S.ringMode=rg.dataset.ring;save();renderMatrix();renderRingSheet();setTimeout(back,180);return}
   const mx=e.target.closest('[data-mexp]');if(mx){S.memoExp=mx.dataset.mexp;save();renderPad();$('#mm-in').focus();return}
   const thb=e.target.closest('[data-theme-id]');if(thb){S.theme=thb.dataset.themeId;save();applyTheme(S.theme);renderThemes();return}
   const sq=e.target.closest('[data-setq]');if(sq){const t=cur();if(t){t.quad=sq.dataset.setq;save();renderDetail();renderMatrix()}return}
@@ -1250,6 +1305,7 @@ document.addEventListener('click',e=>{
       case'ntf-ok':return ntfOk();
       case'send':return openSend([curId]);
       case'theme':renderThemes();renderAcct();return openLayer($('#sh-theme'));
+      case'ring':renderRingSheet();return openLayer($('#sh-ring'));
       case'sync':return user?syncNow(false):openAcct();
       case'sync-now':return syncNow(false);
       case'account':back();return setTimeout(openAcct,80);
