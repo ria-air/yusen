@@ -130,6 +130,7 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 #sh-add.full .add-more-btn svg{transform:rotate(180deg)}
 .add-more .chips button{padding:9px 14px}
 .add-more .ins{margin-top:10px}
+.t-pfx{font-weight:500;margin-right:1px;letter-spacing:.01em}
 .pfx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-6px 0 12px;font-size:11.5px;color:var(--mute);letter-spacing:.06em}
 .pfx{display:grid;grid-template-columns:repeat(4,auto);gap:2px;background:var(--bg);border-radius:var(--rp);padding:3px}
 .pfx button{padding:6px 11px;border-radius:var(--rp);font-size:11.5px;color:var(--mute2);white-space:nowrap}
@@ -779,7 +780,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-20';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-21';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -813,6 +814,17 @@ const OLD_SAMPLES=['見積書を山田さんへ送付','週次レポートの下
 const DEMO=new URLSearchParams(location.search).get('demo');
 let shadow=null;   // last saved form of each item, used to notice edits for syncing
 let S=load();
+// One-time: version -18..-20 wrote the date/weekday into the name itself. It is now shown from the due date instead,
+// so take it back out of names where it matches that task's own due date.
+if(!DEMO&&!S.pfxInName){
+  const WDS='日月火水木金土';
+  for(const t of S.tasks||[]){
+    if(!t.due||!t.title)continue;
+    const d=new Date(t.due.length>10?t.due:t.due+'T00:00'),w=WDS[d.getDay()],m=(d.getMonth()+1)+'/'+d.getDate();
+    for(const p of [`${m}(${w}) `,`${m} `,`${w}曜 `])if(t.title.startsWith(p)&&t.title.length>p.length){t.title=t.title.slice(p.length);break}
+  }
+  S.pfxInName=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
 function load(){
   if(DEMO)return demoData();
   try{
@@ -986,7 +998,7 @@ function renderMatrix(){
     return`<div class="q ${q}" data-q="${q}" data-drop="${q}">
       <div class="q-top"><span class="tag">${esc(qName(q))}</span><span class="cnt">${list.length}</span></div>
       <div class="axis">${Q.axis}</div>
-      <div class="q-list">${list.length?`<div class="q-scroll">${list.map(t=>`<div class="t" data-id="${t.id}"><button class="cb" data-act="done" aria-label="完了"></button><div class="tx"><div class="t-title">${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div>`).join('')}</div>`:'<div class="empty">なし</div>'}</div></div>`;
+      <div class="q-list">${list.length?`<div class="q-scroll">${list.map(t=>`<div class="t" data-id="${t.id}"><button class="cb" data-act="done" aria-label="完了"></button><div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div>`).join('')}</div>`:'<div class="empty">なし</div>'}</div></div>`;
   }).join('');
   $$('#m-grid .q-scroll').forEach(el=>{const q=el.closest('[data-q]').dataset.q;if(keep[q])el.scrollTop=keep[q];qScrollMark(el);el.addEventListener('scroll',()=>qScrollMark(el),{passive:true})});
   const nx=S.tasks.filter(t=>!t.done&&t.notifyAt&&!t.notified).sort((a,b)=>new Date(a.notifyAt)-new Date(b.notifyAt))[0];
@@ -994,7 +1006,7 @@ function renderMatrix(){
   if(nx){
     const d=new Date(nx.notifyAt),when=ymd(d)===T?hm(d):`${md(d)} ${hm(d)}`;
     const perm=('Notification' in window)?Notification.permission:'unsupported';
-    $('#m-notice-t').innerHTML=`次の通知 <b>${when}</b> — ${esc(nx.title)}${perm==='default'?' <span class="mute small">（タップで通知を許可）</span>':''}`;
+    $('#m-notice-t').innerHTML=`次の通知 <b>${when}</b> — ${pfxHTML(nx)}${esc(nx.title)}${perm==='default'?' <span class="mute small">（タップで通知を許可）</span>':''}`;
     nb.dataset.id=nx.id;nb.hidden=false;
   }else nb.hidden=true;
   renderPad();
@@ -1048,7 +1060,7 @@ $('#mm-in').addEventListener('focus',updMemoRow);
 function row(t,doneStyle){
   return`<div class="sw" data-id="${t.id}"><div class="sw-bg"><span class="l">完了</span><span class="r">明日へ</span></div>
     <div class="sw-fg"><button class="cb${t.done?' on':''}" data-act="${t.done?'undone':'done'}" aria-label="完了"></button>
-    <div class="tx"><div class="t-title">${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div>
+    <div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div>
     <span class="qi qi-${t.quad}"><i></i><i></i><i></i><i></i></span></div></div>`;
 }
 function group(label,list,cls){
@@ -1118,7 +1130,7 @@ function renderSelect(){
   $('#s-h1').textContent=picked.size?`${picked.size}件を選択中`:'まとめて送る';
   const L=open();
   const h=ORDER_ALL.map(q=>{const l=L.filter(t=>t.quad===q);if(!l.length)return'';
-    return`<div class="glabel"><span>${esc(qName(q))}</span><button class="pill-btn" data-act="sel-all" data-selq="${q}">${l.every(t=>picked.has(t.id))?'解除':'すべて'}</button></div><div class="box">${l.map(t=>`<div class="selrow${picked.has(t.id)?' picked':''}" data-pick="${t.id}"><div class="sw-fg"><span class="sbox">${CHECK}</span><div class="tx"><div class="t-title">${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div></div>`).join('')}</div>`}).join('');
+    return`<div class="glabel"><span>${esc(qName(q))}</span><button class="pill-btn" data-act="sel-all" data-selq="${q}">${l.every(t=>picked.has(t.id))?'解除':'すべて'}</button></div><div class="box">${l.map(t=>`<div class="selrow${picked.has(t.id)?' picked':''}" data-pick="${t.id}"><div class="sw-fg"><span class="sbox">${CHECK}</span><div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div></div>`).join('')}</div>`}).join('');
   $('#s-list').innerHTML=h||'<div class="glabel"></div><div class="blank">送れるタスクがありません。</div>';
   $('#sel-send').textContent=picked.size?`${picked.size}件を送る`:'送る';
 }
@@ -1143,7 +1155,7 @@ function renderShare(){
     h+=`<div class="glabel"><span>やりとり中</span><span>${sh.length}</span></div>`;
     h+=sh.map(t=>{const n=t.subtasks.length,d=t.subtasks.filter(s=>s.done).length;
       const st=t.done?'完了':n?`進行中 ${d}/${n}`:(fmtDue(t)||'期限なし');
-      return`<div class="scard" data-id="${t.id}"><div class="row1"><span${t.done?' class="mute"':''}>${esc(t.title)}</span><span class="who">${t.from?esc(t.from)+'さんから':'→ '+esc(t.to)+'さん'}</span></div>
+      return`<div class="scard" data-id="${t.id}"><div class="row1"><span${t.done?' class="mute"':''}>${pfxHTML(t)}${esc(t.title)}</span><span class="who">${t.from?esc(t.from)+'さんから':'→ '+esc(t.to)+'さん'}</span></div>
       ${n?`<div class="seg">${t.subtasks.map(s=>`<i class="${s.done?'on':''}"></i>`).join('')}</div>`:'<div style="height:8px"></div>'}<div class="small mute">${st}</div></div>`}).join('');
   }
   if(!S.inbox.length&&!sh.length)h+='<div class="glabel"></div><div class="blank">まだ共有したタスクはありません。<br>タスクを開いて右上の ↑ からも送れます。</div>';
@@ -1524,24 +1536,25 @@ function addPlan(){
     notifyAt=local(new Date(base.getTime()-(+ax.n)*60000));
   }
   const tags=[...new Set([...p.tags,...ax.tags])];
-  // the date/weekday prefix is added only when a date was typed or picked
-  const dated=!!(p.dateWords||ax.d);
-  const title=(dated&&due?datePrefix(due):'')+p.title;
-  return{v,p,title,due,repeat,notifyAt,tags,photos:[...ax.photos]};
+  // the name is kept as typed; the date/weekday is shown in front of it wherever tasks are listed (see pfxHTML)
+  return{v,p,title:p.title,shown:(due?datePrefix(due):'')+p.title,due,repeat,notifyAt,tags,photos:[...ax.photos]};
 }
-function datePrefix(due){
-  const m=S.addPfx||'none';if(m==='none')return'';
+function datePrefix(due,mode){
+  const m=mode||S.addPfx||'none';if(m==='none'||!due)return'';
   const d=parseDue(due),w=WD[d.getDay()];
   if(m==='wd')return w+'曜 ';
   if(m==='date')return md(d)+' ';
   return`${md(d)}(${w}) `;
 }
+// Date / weekday shown in front of a task's name (follows its due date, so it updates when the due changes)
+function pfxText(t){return t&&t.due?datePrefix(t.due):''}
+function pfxHTML(t){const s=pfxText(t);return s?`<span class="t-pfx">${esc(s)}</span>`:''}
 function syncPfx(){$$('#add-pfx button').forEach(b=>b.classList.toggle('on',b.dataset.pfx===(S.addPfx||'none')))}
 function updHint(){
   const v=$('#add-input').value.trim(),h=$('#add-hint');syncPfx();
   if(!v){h.innerHTML='<span>「明日17時」「毎週」「#仕事」は自動で読み取ります</span>';return}
   const a=addPlan(),k=[];
-  if(a.title!==a.p.title)k.push('「'+a.title+'」');
+  if(a.shown!==a.title)k.push('「'+a.shown+'」');
   if(a.due){const d=parseDue(a.due);k.push((a.due.slice(0,10)===todayStr()?'今日':md(d)+'（'+WD[d.getDay()]+'）')+(hasTime(a.due)?' '+hm(d):''))}
   if(a.repeat)k.push('↻ '+REP[a.repeat]);
   if(a.notifyAt)k.push('通知 '+hm(new Date(a.notifyAt)));
@@ -1582,7 +1595,7 @@ $('#add-form').addEventListener('submit',async e=>{
   const wasFull=$('#sh-add').classList.contains('full');
   save();render();inp.value='';axReset();updHint();
   if(wasFull)renderAx();else inp.focus();
-  $('#add-hint').innerHTML=`<span class="k">追加しました：${esc(a.title)}</span>`;
+  $('#add-hint').innerHTML=`<span class="k">追加しました：${esc(a.shown)}</span>`;
   if(a.notifyAt)await askPerm();
 });
 
@@ -1706,7 +1719,7 @@ document.addEventListener('click',e=>{
   const sq=e.target.closest('[data-setq]');if(sq){const t=cur();if(t){t.quad=sq.dataset.setq;save();renderDetail();renderMatrix()}return}
   const aq=e.target.closest('[data-addq]');if(aq){addQ=aq.dataset.addq;syncAddQ();if(!$('#sh-add').classList.contains('full'))$('#add-input').focus();return}
   const pz=e.target.closest('[data-phsz]');if(pz){setPhSize(+pz.dataset.phsz);return}
-  const pf=e.target.closest('[data-pfx]');if(pf){S.addPfx=pf.dataset.pfx;save();updHint();return}
+  const pf=e.target.closest('[data-pfx]');if(pf){S.addPfx=pf.dataset.pfx;save();updHint();render();return}
   const axd=e.target.closest('[data-axd]');if(axd){const k=axd.dataset.axd,n=new Date();
     if(k==='none'){ax.d=null;$('#ax-d').value='';$('#ax-t').value=''}else{ax.d='set';$('#ax-d').value=ymd(k==='today'?n:k==='tomorrow'?addDays(n,1):addDays(n,7))}
     refreshAdd();return}
@@ -1856,7 +1869,7 @@ function endDrag(e){
 let actId=null;
 function openAct(id){
   const t=get(id);if(!t)return;actId=id;
-  $('#act-title').textContent=t.title;$('#act-sub').textContent=subLine(t);
+  $('#act-title').textContent=pfxText(t)+t.title;$('#act-sub').textContent=subLine(t);
   openLayer($('#sh-act'));
 }
 function actDelete(){
