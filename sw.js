@@ -1,4 +1,5 @@
-const CACHE = 'yusen-v11';
+// Keep in step with APP_VERSION in index.html.
+const CACHE = 'yusen-2026.12.19-12';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -13,10 +14,14 @@ self.addEventListener('activate', e => {
 });
 
 // Network first for the app itself (so updates show up), cache fallback when offline.
+// Our own files are revalidated with the server every time ('no-cache'), so the browser's
+// HTTP cache (GitHub Pages sends max-age=600) can't keep serving an old index.html.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const own = new URL(e.request.url).origin === location.origin;
+  const req = own ? new Request(e.request, { cache: 'no-cache' }) : e.request;
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(req).then(res => {
       if (res.ok && (new URL(e.request.url).origin === location.origin || e.request.url.includes('fonts.g'))) {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));

@@ -276,6 +276,14 @@ html[data-ink] .tfq-plan{--tile:url(ink/art/tile-ring.jpg)}
 html[data-ink] .tfq-share{--tile:url(ink/art/tile-wave.jpg)}
 html[data-ink] .tfq-later{--tile:url(ink/art/tile-kunai.jpg)}
 html[data-ink] .tfq-sub{--tile:url(ink/art/tile-smoke2.jpg)}
+.tf-toggle{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:8px 14px;border-radius:var(--rp);background:var(--card);font-size:12.5px;color:var(--mute2);letter-spacing:.04em;box-shadow:inset 0 0 0 1px var(--line);max-width:100%}
+.tf-toggle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tf-toggle.on{background:var(--acc);color:var(--on-acc);box-shadow:none}
+.tf-toggle .chev{transition:transform .2s;flex-shrink:0}
+.tf-toggle.open .chev{transform:rotate(180deg)}
+.tf-wrap[hidden]{display:none}
+.tf-wrap .tf:first-child{margin-top:10px}
+.ver{text-align:center;font-size:11px;color:var(--mute);letter-spacing:.06em;margin-top:12px}
 /* ===== ink presets (artwork from the user's design sheet) ===== */
 html[data-theme="ink"]{
   --bg:#F1EADF;--card:rgba(250,247,240,.95);--sheet:#F8F4EC;--ink:#1A1A1A;
@@ -416,8 +424,11 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
   <section class="view" id="v-time">
     <div class="date" id="t-date"></div>
     <h1>時間順</h1>
-    <div class="tf" id="tf-q"></div>
-    <div class="tf" id="tf-d"></div>
+    <button class="tf-toggle" data-act="tf-toggle" id="tf-toggle" aria-expanded="false"></button>
+    <div class="tf-wrap" id="tf-wrap" hidden>
+      <div class="tf" id="tf-q"></div>
+      <div class="tf" id="tf-d"></div>
+    </div>
     <div id="t-list"></div>
     <div class="hint-s">右にスワイプで完了 ／ 左にスワイプで明日へ<br>長押しで削除</div>
   </section>
@@ -557,6 +568,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
     <div class="sh-t">デザイン</div>
     <div class="themes" id="themes"></div>
     <button class="big" data-act="back">決定</button>
+    <div class="ver" id="app-ver"></div>
   </div>
 
   <!-- long-press menu -->
@@ -577,6 +589,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
+const APP_VERSION='2026.12.19-12';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -760,8 +773,19 @@ function passDate(t,f,T,TM,W){
     default:return true;
   }
 }
+let tfOpen=false;   // filters start closed every time
+function tfSummary(){
+  const f=tf(),p=[];
+  if(f.q.length)p.push(f.q.map(q=>qName(q,true)).join('・'));
+  if(f.d==='pick'&&f.date)p.push(md(new Date(f.date+'T00:00')));
+  else if(f.d!=='all')p.push((TFD.find(x=>x[0]===f.d)||[])[1]);
+  return p.join(' / ');
+}
 function renderTF(){
-  const f=tf();
+  const f=tf(),sum=tfSummary(),b=$('#tf-toggle');
+  b.innerHTML=`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>フィルター${sum?' · '+esc(sum):''}</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+  b.classList.toggle('on',!!sum);b.classList.toggle('open',tfOpen);b.setAttribute('aria-expanded',tfOpen);
+  $('#tf-wrap').hidden=!tfOpen;
   $('#tf-q').innerHTML=`<button class="${f.q.length?'':'on'}" data-tfq="all">すべて</button>`+
     ORDER_ALL.map(q=>`<button class="tfq-${q}${f.q.includes(q)?' on':''}" data-tfq="${q}">${esc(qName(q,true))}</button>`).join('');
   const picked=f.d==='pick'&&f.date?md(new Date(f.date+'T00:00')):'日付を選ぶ';
@@ -1104,6 +1128,7 @@ document.addEventListener('click',e=>{
   if(suppress){e.preventDefault();e.stopPropagation();return}
   const tab=e.target.closest('[data-view]');if(tab){setView(tab.dataset.view);return}
   const pk=e.target.closest('[data-pick]');if(pk){const id=pk.dataset.pick;if(picked.has(id))picked.delete(id);else{if(picked.size>=30){toast('一度に送れるのは30件までです');return}picked.add(id)}renderSelect();return}
+  if(e.target.closest('[data-act="tf-toggle"]')){tfOpen=!tfOpen;renderTF();return}
   const tq=e.target.closest('[data-tfq]');if(tq){const f=tf(),k=tq.dataset.tfq;
     if(k==='all')f.q=[];else f.q=f.q.includes(k)?f.q.filter(x=>x!==k):[...f.q,k];
     if(f.q.length===ORDER_ALL.length)f.q=[];save();renderTime();return}
@@ -1300,6 +1325,7 @@ function applyTheme(id){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th.bg;
 }
 function renderThemes(){
+  $('#app-ver').textContent='バージョン '+APP_VERSION;
   const curT=THEMES.some(x=>x.id===S.theme)?S.theme:'serif';
   $('#themes').innerHTML=THEMES.map(th=>{const c=`border-radius:${th.r}px`;
     return`<button class="th${curT===th.id?' on':''}" data-theme-id="${th.id}"><span class="th-pv" style="background:${th.pv||th.bg}"><i style="background:${th.acc};${c}"></i><i style="background:${th.card};${c}"></i><i style="background:${th.card};${c}"></i><i style="background:${th.soft};${c}"></i></span><span${th.serif?' style="font-family:\'Noto Serif JP\',serif"':''}>${th.name}</span></button>`}).join('');
@@ -1308,7 +1334,22 @@ function renderThemes(){
 /* ---------- boot ---------- */
 const PQ=new URLSearchParams(location.search);applyTheme(PQ.get('preview')||S.theme);
 if(PQ.get('open'))setTimeout(()=>{const t=open('now')[0];if(t)openDetail(t.id)},50);
-if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+// Service worker: check for a new version on every open, and reload once when it takes over.
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  const hadController=!!navigator.serviceWorker.controller;
+  let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadController||reloading)return;   // first install: nothing old on screen
+    reloading=true;
+    try{sessionStorage.setItem('yusen.updated','1')}catch(e){}
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  try{if(sessionStorage.getItem('yusen.updated')){sessionStorage.removeItem('yusen.updated');setTimeout(()=>toast('新しいバージョンに更新しました'),400)}}catch(e){}
+}
 window.addEventListener('hashchange',checkIncoming);
 render();checkIncoming();checkNotify();
 })();
