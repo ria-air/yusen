@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F5F1E8">
+<title>優先順位 使い方ガイド</title>
+<meta name="description" content="タスク管理アプリ「優先順位」の使い方。ホーム画面への追加から、タスクの追加・完了・共有まで。">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&family=Noto+Serif+JP:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F1E8;--card:#FFFDF7;--ink:#2A2620;--mute:#8A8377;--mute2:#5F594F;--line:#E6DFD1;--soft:#ECE6DA;--acc:#2A2620;--on:#FBF7EE}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,sans-serif;font-size:15.5px;line-height:1.9;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:"Noto Serif JP",serif;font-weight:500;letter-spacing:.04em;line-height:1.4}
+header{padding:64px 0 28px}
+header .kicker{font-size:13px;color:var(--mute);letter-spacing:.14em}
+header h1{font-size:clamp(30px,6vw,42px);margin:6px 0 14px}
+header p{margin:0;color:var(--mute2);max-width:36em}
+.cta{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:13px 26px;border-radius:999px;background:var(--acc);color:var(--on);text-decoration:none;font-size:14.5px;letter-spacing:.1em}
+.cta:active{transform:scale(.97)}
+nav.toc{margin:28px 0 8px;padding:18px 22px;background:var(--card);border-radius:20px;box-shadow:inset 0 0 0 1px var(--line)}
+nav.toc b{font-family:"Noto Serif JP",serif;font-weight:500;font-size:14px;letter-spacing:.1em}
+nav.toc ol{margin:8px 0 0;padding-left:1.4em;columns:2;column-gap:28px;font-size:14px}
+nav.toc li{break-inside:avoid;padding:2px 0}
+nav.toc a{text-decoration:none;border-bottom:1px solid var(--line)}
+section{padding:44px 0 8px;border-top:1px solid var(--line);margin-top:36px}
+section:first-of-type{border-top:0}
+.num{font-family:"Noto Serif JP",serif;font-size:13px;color:var(--mute);letter-spacing:.14em}
+h2{font-size:clamp(22px,4.4vw,28px);margin:4px 0 16px}
+h3{font-size:17px;margin:26px 0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:36px;align-items:start}
+.row.two{grid-template-columns:minmax(0,1fr) 250px 250px}
+.row p:first-child{margin-top:0}
+ul.steps,ol.steps{padding-left:1.3em;margin:8px 0}
+ol.steps li,ul.steps li{margin:4px 0}
+.tip{margin:16px 0;padding:14px 18px;border-radius:16px;background:var(--soft);font-size:14px;color:var(--mute2)}
+.tip b{color:var(--ink);font-weight:500}
+.warn{background:#F3E4DF;color:#6E3A30}
+.warn b{color:#5A2A21}
+kbd,.chip{display:inline-block;font-family:inherit;font-size:13px;padding:1px 10px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap;line-height:1.8}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute2);background:#F8F4EC;font-size:13px}
+tr:last-child td{border-bottom:0}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;max-width:420px}
+.quad div{padding:12px 14px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:13.5px;line-height:1.6}
+.quad div b{display:block;font-family:"Noto Serif JP",serif;font-weight:500;font-size:15px}
+.quad div span{color:var(--mute)}
+.quad .now{background:var(--acc);color:var(--on);box-shadow:none}
+.quad .now span{color:#BDB5A6}
+.quad .later{background:var(--soft)}
+figure{margin:0;text-align:center}
+.phone{width:250px;height:541px;margin:0 auto;border-radius:34px;overflow:hidden;background:var(--card);box-shadow:0 0 0 7px var(--ink),0 18px 40px rgba(42,38,32,.22);position:relative}
+.phone iframe{width:390px;height:844px;border:0;transform:scale(.641);transform-origin:0 0;display:block}
+figcaption{font-size:12px;color:var(--mute);margin-top:16px;letter-spacing:.04em;line-height:1.6}
+footer{margin-top:60px;padding:36px 0 60px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);text-align:center}
+@media (max-width:760px){
+  .row,.row.two{grid-template-columns:1fr;gap:22px}
+  .row.two figure+figure{margin-top:8px}
+  nav.toc ol{columns:1}
+  header{padding-top:44px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">使い方ガイド</div>
+  <h1>優先順位</h1>
+  <p>やることを「重要か」「急ぎか」で4つに分けて、今やるべきことを迷わず選べるタスク管理アプリです。スマホのブラウザで開いて、そのまま使えます。</p>
+  <a class="cta" href="./">アプリを開く →</a>
+  <nav class="toc" aria-label="目次">
+    <b>目次</b>
+    <ol>
+      <li><a href="#install">ホーム画面に追加する</a></li>
+      <li><a href="#matrix">マトリクスの見方</a></li>
+      <li><a href="#add">タスクを追加する</a></li>
+      <li><a href="#done">完了・延期・削除・移動</a></li>
+      <li><a href="#detail">詳細画面</a></li>
+      <li><a href="#pad">サブタスクとメモ</a></li>
+      <li><a href="#time">時間順とフィルター</a></li>
+      <li><a href="#share">タスクを共有する</a></li>
+      <li><a href="#design">デザインと枠の名前</a></li>
+      <li><a href="#notify">通知について</a></li>
+      <li><a href="#data">データの保存について</a></li>
+      <li><a href="#help">困ったとき</a></li>
+    </ol>
+  </nav>
+  <div class="tip">このガイドの中のスマホ画面は、本物のアプリをお試しデータで動かしたものです。<b>タップやスワイプで実際に試せます。</b>ここで操作しても、あなたのタスクは変わりません。</div>
+</header>
+
+<section id="install">
+  <div class="num">01</div>
+  <h2>ホーム画面に追加する</h2>
+  <p>アプリストアからのインストールは不要です。ホーム画面に追加すると、アイコンから全画面で開けるようになります。</p>
+  <h3>iPhone（Safari）</h3>
+  <ol class="steps">
+    <li>Safari で <a href="./">アプリのページ</a> を開く</li>
+    <li>画面下の共有ボタン（四角から矢印が出ているマーク）をタップ</li>
+    <li>「ホーム画面に追加」→「追加」</li>
+  </ol>
+  <h3>Android（Chrome）</h3>
+  <ol class="steps">
+    <li>Chrome で <a href="./">アプリのページ</a> を開く</li>
+    <li>右上の ︙ をタップ</li>
+    <li>「ホーム画面に追加」または「アプリをインストール」</li>
+  </ol>
+  <div class="tip"><b>iPhone で通知を受け取るには、ホーム画面に追加したアイコンから開く必要があります。</b>Safari で開いたままでは通知は届きません。</div>
+</section>
+
+<section id="matrix">
+  <div class="num">02</div>
+  <h2>マトリクスの見方</h2>
+  <div class="row">
+    <div>
+      <p>最初の画面です。タスクを「重要かどうか」と「急ぎかどうか」で4つの枠に分けて表示します。</p>
+      <div class="quad">
+        <div class="now"><b>今すぐ</b><span>重要 × 急ぎ</span></div>
+        <div><b>計画する</b><span>重要 × 急ぎでない</span></div>
+        <div><b>頼む・共有</b><span>急ぎ × 重要でない</span></div>
+        <div class="later"><b>あとで</b><span>どちらでもない</span></div>
+      </div>
+      <ul class="steps">
+        <li>各枠には期限の近い順に3件まで表示。数字はその枠の件数です</li>
+        <li>枠をタップすると、その枠のタスクを全部見られます</li>
+        <li>右上の円は今日の進み具合（今日完了した数 ／ 今日やる数）</li>
+        <li>通知を設定したタスクがあると、下に「次の通知」が出ます</li>
+      </ul>
+      <div class="tip">迷ったら「今すぐ」から片付けて、「計画する」に時間を取るのがコツです。</div>
+    </div>
+    <figure><div class="phone"><iframe loading="lazy" title="マトリクス画面" src="./?demo=matrix&amp;preview=serif"></iframe></div><figcaption>マトリクス画面</figcaption></figure>
+  </div>
+</section>
+
+<section id="add">
+  <div class="num">03</div>
+  <h2>タスクを追加する</h2>
+  <div class="row">
+    <div>
+      <p>右下の <span class="chip">＋</span> をタップすると、すぐに入力できます。<b>日付や時刻は、文章の中に書くだけで自動で読み取ります。</b>読み取った内容は入力欄の下に表示されます。</p>
+      <table>
+        <tr><th>書き方の例</th><th>読み取られる内容</th></tr>
+        <tr><td>今日 ／ 明日 ／ あさって ／ 来週</td><td>その日の期限</td></tr>
+        <tr><td>12/24 ／ 12月24日 ／ 金曜</td><td>その日の期限</td></tr>
+        <tr><td>18時 ／ 18:30 ／ 午後3時半 ／ 夜8時</td><td>時刻（日付がなければ今日）</td></tr>
+        <tr><td>毎日 ／ 平日 ／ 毎週 ／ 毎週月曜 ／ 毎月</td><td>繰り返し</td></tr>
+        <tr><td>#仕事 ／ #買い物</td><td>タグ</td></tr>
+      </table>
+      <ul class="steps">
+        <li>下のボタンで置き場所（今すぐ・計画・共有・あとで・サブ）を選びます</li>
+        <li>Enter または ↑ で追加。シートは開いたままなので、続けて入力できます</li>
+        <li>閉じるときは、シートの外側をタップ</li>
+      </ul>
+    </div>
+    <figure><div class="phone"><iframe loading="lazy" title="追加シート" src="./?demo=add&amp;preview=serif"></iframe></div><figcaption>「明日18時 美容院を予約 毎月 #生活」と入力した例</figcaption></figure>
+  </div>
+</section>
+
+<section id="done">
+  <div class="num">04</div>
+  <h2>完了・延期・削除・移動</h2>
+  <div class="row two">
+    <div>
+      <h3 style="margin-top:0">完了する</h3>
+      <p>タスクの左の ○ をタップ。一覧では<b>右にスワイプ</b>でも完了できます。繰り返しのタスクは、完了すると次の回が自動でできます。</p>
+      <h3>明日に回す</h3>
+      <p>一覧で<b>左にスワイプ</b>。期限が明日に移ります（時刻と通知もいっしょにずれます）。</p>
+      <h3>削除する</h3>
+      <p>タスクを<b>長押しして指を離す</b>と、メニューが出ます。「削除」で消えます。</p>
+      <h3>別の枠へ移す</h3>
+      <p>マトリクスでタスクを<b>長押ししたまま動かし</b>、移したい枠（またはサブタスク欄）の上で離します。</p>
+      <div class="tip">操作のあと数秒間、画面下に<b>「元に戻す」</b>が出ます。間違えてもすぐ戻せます。</div>
+    </div>
+    <figure><div class="phone"><iframe loading="lazy" title="スワイプ操作" src="./?demo=swipe&amp;preview=serif"></iframe></div><figcaption>右スワイプで完了、左スワイプで明日へ</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" title="長押しメニュー" src="./?demo=menu&amp;preview=serif"></iframe></div><figcaption>長押しで出るメニュー</figcaption></figure>
+  </div>
+</section>
+
+<section id="detail">
+  <div class="num">05</div>
+  <h2>詳細画面</h2>
+  <div class="row">
+    <div>
+      <p>タスクをタップすると開きます。</p>
+      <ul class="steps">
+        <li><b>タイトル</b>：タップして書き換えられます</li>
+        <li><b>置き場所</b>：今すぐ・計画・共有・あとで・サブタスクを切り替え</li>
+        <li><b>期限</b>：日付と時刻、繰り返し（毎日・平日・毎週・毎月）を設定</li>
+        <li><b>プッシュ通知</b>：期限ちょうど、10分前、30分前、1時間前、または好きな日時</li>
+        <li><b>サブタスク</b>：そのタスクの中の細かい手順。進み具合がバーで見えます</li>
+        <li><b>メモ</b>：自由に書けます。自動で保存されます</li>
+      </ul>
+      <p>一番下の「完了にする」で完了。「このタスクを削除」で削除できます。</p>
+    </div>
+    <figure><div class="phone"><iframe loading="lazy" title="詳細画面" src="./?demo=detail&amp;preview=serif"></iframe></div><figcaption>詳細画面</figcaption></figure>
+  </div>
+</section>
+
+<section id="pad">
+  <div class="num">06</div>
+  <h2>サブタスクとメモ</h2>
+  <div class="row">
+    <div>
+      <p>マトリクスの下には、2つの欄があります。</p>
+      <h3>サブタスク</h3>
+      <p>4つの枠に入れるほどではない、ちょっとした用事の置き場所です。操作はほかのタスクと同じです（スワイプ、長押し、詳細画面、期限、通知）。追加するときに置き場所で「サブ」を選ぶか、欄の「＋ ここに追加」を使います。</p>
+      <h3>メモ</h3>
+      <p>タスクではないけれど覚えておきたいことを書いておけます。<b>書くときに、消える時期を「今日中・3日・1週間・無期限」から選べます。</b>期限が来たメモは自動で消えます。</p>
+      <ul class="steps">
+        <li>各メモの「あと◯日で消える」をタップすると、期限を切り替えられます</li>
+        <li>× で今すぐ削除（「元に戻す」もできます）</li>
+      </ul>
+    </div>
+    <figure><div class="phone"><iframe loading="lazy" title="サブタスクとメモ" src="./?demo=pad&amp;preview=serif"></iframe></div><figcaption>マトリクスの下にある2つの欄</figcaption></figure>
+  </div>
+</section>
+
+<section id="time">
+  <div class="num">07</div>
+  <h2>時間順とフィルター</h2>
+  <div class="row">
+    <div>
+      <p>下のタブの「時間順」で、全部のタスクを期限の順に並べて見られます。期限切れ・今日・明日・今週・それ以降・期限なしに分かれ、今日完了したものも下に残ります。右端の小さな4マスで、どの枠のタスクかが分かります。</p>
+      <h3>フィルター</h3>
+      <p>「フィルター」ボタンを押すと、絞り込みの条件が開きます。</p>
+      <ul class="steps">
+        <li><b>分類</b>：今すぐ・計画・共有・あとで・サブ（複数選べます）</li>
+        <li><b>日付</b>：期限切れ・今日・明日・今週・期限なし・日付を選ぶ</li>
+      </ul>
+      <p>条件を設定していると、閉じていてもボタンに内容が表示されます。条件は次に開いたときも残ります。</p>
+    </div>
+    <figure><div class="phone"><iframe loading="lazy" title="時間順とフィルター" src="./?demo=filter&amp;preview=serif"></iframe></div><figcaption>「今すぐ」と「サブ」だけを表示した例</figcaption></figure>
+  </div>
+</section>
+
+<section id="share">
+  <div class="num">08</div>
+  <h2>タスクを共有する</h2>
+  <div class="row two">
+    <div>
+      <p>タスクを、LINE やメールでほかの人に送れます。相手も同じアプリを使っていれば、リンクを開くだけで受け取れます。</p>
+      <h3 style="margin-top:12px">1件だけ送る</h3>
+      <p>タスクの詳細画面で、右上の ↑ をタップ。送る相手とあなたの名前を入れて「リンクを作って送る」。</p>
+      <h3>まとめて送る</h3>
+      <p>下のタブの「共有」→「複数のタスクをまとめて送る」。送りたいタスクにチェックを入れて「◯件を送る」。一度に30件まで送れます。</p>
+      <h3>受け取る</h3>
+      <p>届いたリンクを開くと、「共有」に表示されます。「受け取る」で「頼む・共有」の枠に入ります。</p>
+      <div class="tip"><b>送られるのは、送った時点のタスクの内容（コピー）です。</b>相手が完了しても、あなたのアプリには反映されません。</div>
+    </div>
+    <figure><div class="phone"><iframe loading="lazy" title="共有画面" src="./?demo=share&amp;preview=serif"></iframe></div><figcaption>届いたタスクとやりとり中のタスク</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" title="まとめて送る" src="./?demo=bulk&amp;preview=serif"></iframe></div><figcaption>まとめて送るタスクを選ぶ画面</figcaption></figure>
+  </div>
+</section>
+
+<section id="design">
+  <div class="num">09</div>
+  <h2>デザインと枠の名前</h2>
+  <div class="row two">
+    <div>
+      <h3 style="margin-top:0">デザインを変える</h3>
+      <p>マトリクス画面の右上、パレットのボタンから選べます。明朝・墨流し・ストーン・ミッドナイト・セージ・テラコッタ・モノの7種類。選んだ瞬間に切り替わります。</p>
+      <h3>枠の名前を変える</h3>
+      <p>マトリクスの枠（またはサブタスク欄の見出し）をタップして一覧を開き、<b>大きな見出しをタップして書き換えます。</b>「今すぐ」を「最優先」に、のように自分の言葉にできます。変えた名前は、追加や詳細の画面にも反映されます。「元に戻す」で元の名前に戻ります。</p>
+    </div>
+    <figure><div class="phone"><iframe loading="lazy" title="デザインの選択" src="./?demo=design&amp;preview=serif"></iframe></div><figcaption>デザインの選択</figcaption></figure>
+    <figure><div class="phone"><iframe loading="lazy" title="墨流しデザイン" src="./?demo=matrix&amp;preview=ink"></iframe></div><figcaption>「墨流し」デザイン</figcaption></figure>
+  </div>
+</section>
+
+<section id="notify">
+  <div class="num">10</div>
+  <h2>通知について</h2>
+  <ul class="steps">
+    <li>タスクの詳細画面で「プッシュ通知」の時刻を決めると、最初に通知の許可を求められます。「許可」を選んでください</li>
+    <li>通知は、<b>アプリを開いている間か、バックグラウンドに残っている間</b>に届きます。アプリを完全に終了していると届きません</li>
+    <li>iPhone は、ホーム画面に追加したアイコンから開いた場合だけ通知が使えます</li>
+  </ul>
+  <div class="tip">許可を断ってしまった場合は、スマホの設定アプリから、このアプリ（または Safari／Chrome）の通知をオンにしてください。</div>
+</section>
+
+<section id="data">
+  <div class="num">11</div>
+  <h2>データの保存について</h2>
+  <ul class="steps">
+    <li>タスクやメモは、<b>使っているスマホ（ブラウザ）の中だけ</b>に保存されます。どこかのサーバーに送られることはありません</li>
+    <li>別のスマホやパソコンとは同期されません</li>
+    <li>共有のリンクには、送ったタスクの内容が含まれます。送る相手を確かめてから送ってください</li>
+  </ul>
+  <div class="tip warn"><b>次の場合、データが消えます。</b>ブラウザの履歴やサイトデータを消したとき、ホーム画面のアイコンを削除したとき（iPhone）、機種変更したとき。</div>
+</section>
+
+<section id="help">
+  <div class="num">12</div>
+  <h2>困ったとき</h2>
+  <h3>新しい機能が出てこない</h3>
+  <p>アプリを完全に閉じて（アプリ切り替え画面で上にスワイプ）、もう一度開いてください。新しいバージョンがあれば自動で切り替わり、「新しいバージョンに更新しました」と出ます。パレットのボタンの画面の一番下で、バージョン番号を確かめられます。</p>
+  <h3>間違えて完了・削除した</h3>
+  <p>直後なら、画面下の「元に戻す」で戻せます。完了したタスクは「時間順」の「今日完了」から ○ をタップすると、未完了に戻せます。</p>
+  <h3>通知が来ない</h3>
+  <p>上の「<a href="#notify">通知について</a>」を確認してください。</p>
+</section>
+
+<footer>
+  <a class="cta" href="./">アプリを開く →</a>
+  <p style="margin-top:22px">優先順位 ／ 使い方ガイド</p>
+</footer>
+
+</div>
+</body>
+</html>

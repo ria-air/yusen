@@ -283,7 +283,8 @@ html[data-ink] .tfq-sub{--tile:url(ink/art/tile-smoke2.jpg)}
 .tf-toggle.open .chev{transform:rotate(180deg)}
 .tf-wrap[hidden]{display:none}
 .tf-wrap .tf:first-child{margin-top:10px}
-.ver{text-align:center;font-size:11px;color:var(--mute);letter-spacing:.06em;margin-top:12px}
+.ver{text-align:center;font-size:11px;color:var(--mute);letter-spacing:.06em;margin-top:6px}
+.guide-link{display:block;text-align:center;margin-top:14px;font-size:13px;color:var(--ink);letter-spacing:.08em;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line2)}
 /* ===== ink presets (artwork from the user's design sheet) ===== */
 html[data-theme="ink"]{
   --bg:#F1EADF;--card:rgba(250,247,240,.95);--sheet:#F8F4EC;--ink:#1A1A1A;
@@ -568,6 +569,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
     <div class="sh-t">デザイン</div>
     <div class="themes" id="themes"></div>
     <button class="big" data-act="back">決定</button>
+    <a class="guide-link" href="guide.html" target="_blank" rel="noopener">使い方ガイドを見る</a>
     <div class="ver" id="app-ver"></div>
   </div>
 
@@ -589,7 +591,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-12';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-13';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -619,8 +621,11 @@ const local=d=>ymd(d)+'T'+hm(d);
 /* ---------- state ---------- */
 // titles of the sample tasks that earlier versions put in on first launch
 const OLD_SAMPLES=['見積書を山田さんへ送付','週次レポートの下書き','資格の勉強 第3章','来年の目標を書く','旅行の持ち物を確認','本棚の整理','ジムで1時間','ゴミ出し','洗濯物をたたむ','請求書の支払い'];
+// ?demo=<screen> shows sample data for the usage guide and never touches localStorage.
+const DEMO=new URLSearchParams(location.search).get('demo');
 let S=load();
 function load(){
+  if(DEMO)return demoData();
   try{
     const s=JSON.parse(localStorage.getItem(KEY));
     if(s&&Array.isArray(s.tasks)){
@@ -641,7 +646,27 @@ function load(){
   }catch(e){}
   return seed();
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(DEMO)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function demoData(){
+  const p=n=>String(n).padStart(2,'0'),d=o=>{const x=new Date();x.setDate(x.getDate()+o);return`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`};
+  const now=new Date().toISOString(),eod=new Date();eod.setHours(23,59,59,0);
+  return{me:'',samplesCleared:true,memoExp:'today',tf:{q:[],d:'all',date:''},
+    inbox:[{id:'ib1',from:'佐藤',at:Date.now(),items:[{title:'忘年会の店を予約',due:d(2),memo:'',subtasks:[]},{title:'出欠を集計',due:d(3),memo:'',subtasks:[]}]}],
+    memos:[{id:'m1',text:'駐車場 B2-14',createdAt:Date.now(),exp:'today',expiresAt:eod.getTime()},{id:'m2',text:'Wi-Fi のパスワードは冷蔵庫横のメモ',createdAt:Date.now(),exp:'7d',expiresAt:Date.now()+7*864e5}],
+    tasks:[
+      mk({title:'見積書を山田さんへ送付',quad:'now',due:d(0)+'T15:00',notifyAt:d(0)+'T14:30',tags:['仕事'],to:'山田',subtasks:[sub('金額を確認',1),sub('PDF に書き出す',1),sub('メールで送信')],memo:'先方は来週から出張。今日中に送れば確認してもらえる。'}),
+      mk({title:'週次レポートの下書き',quad:'now',due:d(0)+'T17:00',tags:['仕事'],subtasks:[sub('数字をまとめる',1),sub('グラフを作る'),sub('所感を書く')]}),
+      mk({title:'資格の勉強 第3章',quad:'plan',due:d(3)}),
+      mk({title:'来年の目標を書く',quad:'plan',due:d(10)}),
+      mk({title:'旅行の持ち物を確認',quad:'share',due:d(1)+'T21:00',from:'K'}),
+      mk({title:'本棚の整理',quad:'later'}),
+      mk({title:'ジムで1時間',quad:'later',due:d(1)+'T19:00',repeat:'weekly'}),
+      mk({title:'電池を買う',quad:'sub',due:d(1)}),
+      mk({title:'郵便を出す',quad:'sub'}),
+      mk({title:'ゴミ出し',quad:'now',due:d(0),done:true,doneAt:now}),
+      mk({title:'請求書の支払い',quad:'plan',done:true,doneAt:now})
+    ]};
+}
 function mk(o){return Object.assign({id:uid(),title:'',quad:'now',due:null,notifyAt:null,notified:false,repeat:null,subtasks:[],memo:'',tags:[],to:null,from:null,done:false,doneAt:null,createdAt:Date.now()},o)}
 function sub(title,done){return{id:uid(),title,done:!!done}}
 function seed(){return{me:'',inbox:[],tasks:[],checklist:[],memos:[],memoExp:'none',samplesCleared:true}}
@@ -903,7 +928,7 @@ const layers=[];
 const isOpen=id=>layers.some(l=>l.id===id);
 function openLayer(el){
   el.style.zIndex=el.classList.contains('sheet')?60+layers.length*2:30+layers.length*2;
-  el.classList.add('open');layers.push(el);history.pushState({layer:layers.length},'');updScrim();
+  el.classList.add('open');layers.push(el);if(!DEMO)history.pushState({layer:layers.length},'');updScrim();
 }
 function closeTop(){
   const el=layers.pop();if(!el)return;
@@ -918,7 +943,7 @@ function updScrim(){
   sc.classList.toggle('open',on);if(on)sc.style.zIndex=+top.style.zIndex-1;
 }
 window.addEventListener('popstate',()=>{if(layers.length)closeTop()});
-const back=()=>{if(layers.length)history.back()};
+const back=()=>{if(!layers.length)return;if(DEMO)closeTop();else history.back()};
 
 /* ---------- actions ---------- */
 let undoSnap=null,toastTimer=null;
@@ -1335,7 +1360,7 @@ function renderThemes(){
 const PQ=new URLSearchParams(location.search);applyTheme(PQ.get('preview')||S.theme);
 if(PQ.get('open'))setTimeout(()=>{const t=open('now')[0];if(t)openDetail(t.id)},50);
 // Service worker: check for a new version on every open, and reload once when it takes over.
-if('serviceWorker' in navigator&&location.protocol!=='file:'){
+if(!DEMO&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   const hadController=!!navigator.serviceWorker.controller;
   let reloading=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
@@ -1350,8 +1375,31 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   }).catch(()=>{});
   try{if(sessionStorage.getItem('yusen.updated')){sessionStorage.removeItem('yusen.updated');setTimeout(()=>toast('新しいバージョンに更新しました'),400)}}catch(e){}
 }
-window.addEventListener('hashchange',checkIncoming);
-render();checkIncoming();checkNotify();
+if(DEMO){render();runDemo(DEMO)}
+else{
+  window.addEventListener('hashchange',checkIncoming);
+  render();checkIncoming();checkNotify();
+}
+// Puts the app into the state each guide screenshot needs.
+function runDemo(screen){
+  const go=()=>{switch(screen){
+    case'pad':window.scrollTo(0,document.body.scrollHeight);break;
+    case'add':{addQ='now';syncAddQ();$('#add-input').value='明日18時 美容院を予約 毎月 #生活';updHint();openLayer($('#sh-add'));break}
+    case'detail':openDetail(open('now')[0].id);break;
+    case'time':setView('time');break;
+    case'swipe':{setView('time');const rows=$$('#t-list .sw');
+      if(rows[1]){rows[1].classList.add('swiping','dir-r');rows[1].querySelector('.sw-fg').style.transform='translateX(120px)'}
+      if(rows[3]){rows[3].classList.add('swiping','dir-l');rows[3].querySelector('.sw-fg').style.transform='translateX(-120px)'}
+      break}
+    case'menu':setView('time');openAct(open()[0].id);break;
+    case'filter':S.tf={q:['now','sub'],d:'all',date:''};tfOpen=true;setView('time');break;
+    case'share':setView('share');break;
+    case'bulk':{setView('share');setSel(true);open().slice(0,2).forEach(t=>picked.add(t.id));renderSelect();break}
+    case'design':renderThemes();openLayer($('#sh-theme'));break;
+    case'rename':openQuad('plan');break;
+  }};
+  setTimeout(go,60);
+}
 })();
 </script>
 </body>
