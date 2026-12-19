@@ -80,7 +80,7 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .acct-link{display:block;margin:16px auto 0;font-size:12.5px;color:var(--mute2);text-decoration:underline;text-underline-offset:4px}
 #acct-in[hidden],#acct-out[hidden]{display:none}
 #acct-form .big{margin-top:8px}
-.ring{position:relative;width:52px;height:52px;margin-bottom:2px;cursor:pointer;color:inherit}
+.ring{position:relative;width:52px;height:52px;margin-bottom:2px;cursor:pointer;color:inherit;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .ring:active{transform:scale(.95)}
 .ring-l{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:3px;font-style:normal;font-size:10px;color:var(--mute);letter-spacing:.04em;white-space:nowrap}
 .ring-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:13px 16px;border-radius:var(--r2);background:var(--bg);margin-top:6px}
@@ -499,6 +499,19 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
     </div>
   </section>
 
+  <!-- progress ring: list of what it counts -->
+  <section class="page" id="p-ring">
+    <div class="pg">
+      <div class="pg-top">
+        <button class="circ" data-act="back" aria-label="戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      </div>
+      <div class="date" id="rp-sub"></div>
+      <h1 id="rp-title"></h1>
+      <div class="qp-hint">円を長押しすると数え方を変えられます<button class="qp-reset" data-act="ring-modes">数え方を変える</button></div>
+      <div id="rp-list"></div>
+    </div>
+  </section>
+
   <!-- detail -->
   <section class="page" id="p-detail">
     <div class="pg">
@@ -653,7 +666,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-16';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-17';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -784,6 +797,7 @@ function render(){
   if(view==='time')renderTime();
   if(view==='share')renderShare();
   if(isOpen('p-quad'))renderQuad();
+  if(isOpen('p-ring'))renderRingList();
   if(isOpen('p-detail'))renderDetail();
 }
 /* what the progress ring counts */
@@ -797,7 +811,7 @@ const RING_MODES=[
 ];
 const ringFill=s=>s.replace('{now}',qName('now'));
 function ringModeLabel(m){const r=RING_MODES.find(x=>x[0]===m)||RING_MODES[0];return m==='auto'?'':ringFill(r[1]).replace(/[「」]/g,'')}
-function ringCount(m){
+function ringCount(m,list){
   const T=todayStr(),W=ymd(addDays(new Date(),6));
   const dk=t=>t.due?t.due.slice(0,10):null;
   const inScope=t=>{const k=dk(t);switch(m){
@@ -812,15 +826,38 @@ function ringCount(m){
     if(!t.doneAt||ymd(new Date(t.doneAt))!==T)return false;
     return m==='auto'?true:inScope(t);      // "おまかせ" keeps the original rule: anything finished today counts
   };
-  let done=0,open=0;
-  for(const t of S.tasks){if(t.done){if(doneCounts(t))done++}else if(inScope(t))open++}
-  return[done,done+open];
+  const done=[],open=[];
+  for(const t of S.tasks){if(t.done){if(doneCounts(t))done.push(t)}else if(inScope(t))open.push(t)}
+  if(list)return{done,open};
+  return[done.length,done.length+open.length];
 }
 function renderRingSheet(){
   const cur=S.ringMode||'auto';
   $('#ring-opts').innerHTML=RING_MODES.map(([k,l,d])=>{const[a,b]=ringCount(k);
     return`<button class="ring-opt${cur===k?' on':''}" data-ring="${k}"><span class="ro-l"><b>${esc(ringFill(l))}</b><small>${esc(ringFill(d))}</small></span><span class="ro-n">${a}/${b}</span></button>`}).join('');
 }
+// Tap the ring: list the tasks it is counting. Long-press: choose how it counts.
+function renderRingList(){
+  const m=S.ringMode||'auto',r=RING_MODES.find(x=>x[0]===m)||RING_MODES[0],{done,open:op}=ringCount(m,true);
+  op.sort((a,b)=>dueKey(a)-dueKey(b)||a.createdAt-b.createdAt);
+  $('#rp-sub').textContent=`今日 ${done.length} / ${done.length+op.length} 完了 · ${ringFill(r[2])}`;
+  $('#rp-title').textContent=ringFill(r[1]);
+  const html=group('未完了',op)+group('今日完了',done,'donebox');
+  $('#rp-list').innerHTML=html||'<div class="glabel"></div><div class="blank">対象のタスクはありません。</div>';
+}
+function openRingList(){renderRingList();$('#p-ring').scrollTop=0;openLayer($('#p-ring'))}
+let ringLongFired=false,ringTimer=null;
+(function(){
+  const ring=$('.ring');let sx=0,sy=0;
+  const cancel=()=>{clearTimeout(ringTimer);ringTimer=null};
+  ring.addEventListener('pointerdown',e=>{
+    sx=e.clientX;sy=e.clientY;ringLongFired=false;cancel();
+    ringTimer=setTimeout(()=>{ringTimer=null;ringLongFired=true;if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}renderRingSheet();openLayer($('#sh-ring'))},450);
+  });
+  ring.addEventListener('pointermove',e=>{if(ringTimer&&Math.hypot(e.clientX-sx,e.clientY-sy)>8)cancel()});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>ring.addEventListener(ev,cancel));
+  ring.addEventListener('contextmenu',e=>e.preventDefault());
+})();
 function renderMatrix(){
   const now=new Date(),T=todayStr();
   $('#m-date').textContent=dateLabel(now);
@@ -1273,7 +1310,7 @@ document.addEventListener('click',e=>{
     if(f.q.length===ORDER_ALL.length)f.q=[];save();renderTime();return}
   const td=e.target.closest('[data-tfd]');if(td){const f=tf();f.d=td.dataset.tfd;save();renderTime();return}
   if(e.target.closest('[data-act="tf-clear"]')){S.tf={q:[],d:'all',date:''};save();renderTime();return}
-  const rg=e.target.closest('[data-ring]');if(rg){S.ringMode=rg.dataset.ring;save();renderMatrix();renderRingSheet();setTimeout(back,180);return}
+  const rg=e.target.closest('[data-ring]');if(rg){S.ringMode=rg.dataset.ring;save();render();renderRingSheet();setTimeout(back,180);return}
   const mx=e.target.closest('[data-mexp]');if(mx){S.memoExp=mx.dataset.mexp;save();renderPad();$('#mm-in').focus();return}
   const thb=e.target.closest('[data-theme-id]');if(thb){S.theme=thb.dataset.themeId;save();applyTheme(S.theme);renderThemes();return}
   const sq=e.target.closest('[data-setq]');if(sq){const t=cur();if(t){t.quad=sq.dataset.setq;save();renderDetail();renderMatrix()}return}
@@ -1302,7 +1339,8 @@ document.addEventListener('click',e=>{
       case'ntf-ok':return ntfOk();
       case'send':return openSend([curId]);
       case'theme':renderThemes();renderAcct();return openLayer($('#sh-theme'));
-      case'ring':renderRingSheet();return openLayer($('#sh-ring'));
+      case'ring':if(ringLongFired){ringLongFired=false;return}return openRingList();
+      case'ring-modes':renderRingSheet();return openLayer($('#sh-ring'));
       case'sync':return user?syncNow(false):openAcct();
       case'sync-now':return syncNow(false);
       case'account':back();return setTimeout(openAcct,80);
@@ -1499,8 +1537,8 @@ if(!DEMO&&'serviceWorker' in navigator&&location.protocol!=='file:'){
 }
 /* ---------- optional login + manual sync (Supabase) ---------- */
 // Public project values (the anon key is meant to be shipped in the page; row-level security protects the data).
-const SUPA_URL='';
-const SUPA_KEY='';
+const SUPA_URL='https://vhtdbcmuihjdadxyrekf.supabase.co';
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZodGRiY211aWhqZGFkeHlyZWtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2NTg2MzEsImV4cCI6MjExMzIzNDYzMX0.HEK4ERfCnzIEa2yu-ZPN9a-lh45UCDkModVQdHpZz6Y';
 const SUPA_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 let sb=null,sbLoading=null,user=null,syncing=false;
 const syncReady=()=>!!(SUPA_URL&&SUPA_KEY);
@@ -1613,6 +1651,7 @@ async function syncNow(silent){
   }catch(e){toast(jaAuthError(e)==='うまくいきませんでした。もう一度お試しください。'?'同期できませんでした。もう一度お試しください':jaAuthError(e))}
   finally{syncing=false;$('#sync-btn').classList.remove('busy')}
 }
+if(DEMO==="test")window.__t={mergeData,stamp,get S(){return S},set S(v){S=v}};   // used only by local tests
 function openAcct(){
   if(!syncReady()){toast('同期はまだ準備中です');return}
   acctErr('');renderAcct();openLayer($('#sh-acct'));
