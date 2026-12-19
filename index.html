@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#F5F1E8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="優先順位">
 <title>優先順位</title>
@@ -815,7 +816,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-26';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-27';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -960,6 +961,7 @@ function applyLabels(){
   const h=$('#m-check .card-h span');if(h)h.textContent=qName('sub');
 }
 function render(){
+  if(holding()){heldRender=true;return}
   applyLabels();
   renderMatrix();
   if(view==='time')renderTime();
@@ -1077,6 +1079,7 @@ function purgeMemos(){
   if(S.memos.length!==before)save();
 }
 function renderPad(){
+  if(holding()){heldRender=true;return}
   purgeMemos();
   const subs=open('sub');
   $('#mc-c').textContent=subs.length?String(subs.length):'';
@@ -1101,6 +1104,31 @@ function addMemo(){
 }
 $('#mm-in').addEventListener('input',e=>{autoH(e.target);updMemoRow()});
 $('#mm-in').addEventListener('focus',updMemoRow);
+/* ---------- finger drags: shared helpers ---------- */
+var heldRender=false;
+// while a photo or memo is held, the screen is not rebuilt (a rebuilt node loses the finger and the page scrolls instead)
+function holding(){return !!(memoDrag||(phG&&phG.mode!=='wait'))}
+const isDocSc=sc=>sc===document.scrollingElement||sc===document.documentElement||sc===document.body;
+function scrollerOf(el){
+  for(let n=el&&el.parentElement;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement){
+    const o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight+1)return n}
+  return document.scrollingElement||document.documentElement;
+}
+function scTop(sc){return isDocSc(sc)?window.scrollY:sc.scrollTop}
+// near the top or bottom edge, keep scrolling so a dragged item can travel beyond the screen; st.tick re-places it
+function edgeScroll(st){
+  if(st.raf||!st.on)return;
+  const step=()=>{st.raf=0;if(!st.on)return;
+    const doc=isDocSc(st.sc),r=doc?{top:0,bottom:window.innerHeight}:st.sc.getBoundingClientRect();
+    const top=Math.max(r.top,0)+56,bot=Math.min(r.bottom,window.innerHeight)-(doc?110:56);
+    let v=st.y<top?-(top-st.y)/3:st.y>bot?(st.y-bot)/3:0;v=Math.round(Math.max(-16,Math.min(16,v)));
+    if(!v)return;
+    const b=scTop(st.sc);if(doc)window.scrollBy(0,v);else st.sc.scrollTop+=v;
+    if(scTop(st.sc)===b)return;
+    if(st.tick)st.tick();st.raf=requestAnimationFrame(step);
+  };
+  st.raf=requestAnimationFrame(step);
+}
 /* edit a memo in its own sheet */
 var memoOpenId=null,memoDrag=null;
 function openMemo(id){if(!S.memos.find(x=>x.id===id))return;memoOpenId=id;renderMemoSheet();openLayer($('#sh-memo'));const ta=$('#me-text');autoH(ta)}
@@ -1127,24 +1155,39 @@ function askDeleteMemo(id,fromSheet){
 /* long-press a memo (not its photos) and drag it up or down to reorder */
 (function(){
   let g=null;
+  // move the lifted memo past the one under the finger, once the finger is beyond that memo's middle
+  // (without the middle check, memos of different heights swap back and forth under a still finger)
+  function reorder(){
+    if(!g||!memoDrag)return;
+    // look through what lies on top (the bottom bar), so a memo can also be dropped behind it
+    const o=document.elementsFromPoint(g.lx,g.ly).map(n=>n.closest('#mm-list .memo')).find(Boolean);
+    if(!o||o===g.el||o.dataset.mid===memoDrag.id)return;
+    const i=S.memos.findIndex(x=>x.id===memoDrag.id),j=S.memos.findIndex(x=>x.id===o.dataset.mid);if(i<0||j<0)return;
+    const r=o.getBoundingClientRect(),mid=r.top+r.height/2;
+    if(j>i?g.ly<mid:g.ly>mid)return;
+    const [m]=S.memos.splice(i,1);S.memos.splice(j,0,m);
+    g.el.parentNode.insertBefore(g.el,j>i?o.nextSibling:o);
+  }
   document.addEventListener('pointerdown',e=>{
+    if(g&&e.pointerId===g.pid)up(e); // a press that never got its release
+    if(g){if(memoDrag)return;clearTimeout(g.timer);g=null;return} // a second finger: drop the pending long-press, never steal a drag
     const el=e.target.closest('#mm-list .memo');if(!el||e.button>0||e.target.closest('.ph,.memo-cb,.memo-exp'))return;
-    g={el,id:el.dataset.mid,x:e.clientX,y:e.clientY,pid:e.pointerId};
+    g={el,id:el.dataset.mid,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,pid:e.pointerId};
     // nodes are moved, never rebuilt, while the finger is down (a rebuilt node loses the touch and the page scrolls)
-    g.timer=setTimeout(()=>{if(!g)return;if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}memoDrag={id:g.id,on:true};g.el.classList.add('lifted')},420);
+    g.timer=setTimeout(()=>{if(!g||!g.el.isConnected){g=null;return}if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
+      memoDrag={id:g.id,on:true};g.el.classList.add('lifted');
+      g.es={sc:scrollerOf(g.el),y:g.ly,on:true,tick:reorder};
+    },420);
   });
   document.addEventListener('pointermove',e=>{
     if(!g||e.pointerId!==g.pid)return;
     if(!memoDrag){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>8){clearTimeout(g.timer);g=null}return}
-    const over=document.elementFromPoint(e.clientX,e.clientY),o=over&&over.closest('#mm-list .memo');
-    if(!o||o.dataset.mid===memoDrag.id)return;
-    const i=S.memos.findIndex(x=>x.id===memoDrag.id),j=S.memos.findIndex(x=>x.id===o.dataset.mid);if(i<0||j<0)return;
-    const [m]=S.memos.splice(i,1);S.memos.splice(j,0,m);
-    g.el.parentNode.insertBefore(g.el,j>i?o.nextSibling:o);
+    g.lx=e.clientX;g.ly=e.clientY;reorder();
+    g.es.y=e.clientY;edgeScroll(g.es);
   });
   const up=e=>{
-    if(!g||e.pointerId!==g.pid)return;clearTimeout(g.timer);g=null;
-    if(memoDrag){memoDrag=null;const base=Date.now();S.memos.forEach((m,i)=>{m.ord=base-i});save();renderPad();suppressClick()}
+    if(!g||e.pointerId!==g.pid)return;clearTimeout(g.timer);if(g.es)g.es.on=false;g=null;
+    if(memoDrag){memoDrag=null;heldRender=false;const base=Date.now();S.memos.forEach((m,i)=>{m.ord=base-i});save();render();suppressClick()}
   };
   document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
   document.addEventListener('touchmove',e=>{if(memoDrag)e.preventDefault()},{passive:false});
@@ -1596,18 +1639,22 @@ function phFlowRefresh(){
 }
 document.addEventListener('pointerdown',e=>{
   if(e.button>0)return;
+  // a second finger never takes over a photo that is already being moved; it only drops a pending long-press
+  if(phG&&e.pointerId===phG.pid){clearTimeout(phG.timer);if(phG.es)phG.es.on=false;phG=null} // a press that never got its release
+  if(phG){if(phG.mode==='wait'){clearTimeout(phG.timer);phG=null}return}
   const rs=e.target.closest('.ph-rs');
   if(rs&&phEdit){e.preventDefault();const el=phEl(),p=S.phPos&&S.phPos[phEdit.id];if(!el||!p)return;
-    phG={mode:'size',pid:e.pointerId,x:e.clientX,y:e.clientY,s:{...p},W:el.closest('.flow').getBoundingClientRect().width};return}
+    phG=phGrab('size',e,el,p);return}
   const ph=e.target.closest('.flow .ph[data-ph]');if(!ph||e.target.closest('.ph-x'))return;
   // the photo being arranged can be dragged again right away, no second long-press
   if(phEdit&&ph.classList.contains('editing')&&ph.dataset.ph===phEdit.id){
     const p=S.phPos&&S.phPos[phEdit.id];if(!p)return;e.preventDefault();
-    phG={mode:'move',pid:e.pointerId,x:e.clientX,y:e.clientY,s:{...p},W:ph.closest('.flow').getBoundingClientRect().width};
+    phG=phGrab('move',e,ph,p);
     ph.classList.add('lifted');return;
   }
-  const g={ph,x:e.clientX,y:e.clientY,pid:e.pointerId,mode:'wait'};phG=g;
+  const g={ph,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,pid:e.pointerId,mode:'wait'};phG=g;
   g.timer=setTimeout(()=>{if(phG!==g)return;
+    if(!ph.isConnected){phG=null;return}
     if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
     const host=ph.closest('[data-mid]'),id=ph.dataset.ph;
     phEdit={id,ctx:ph.dataset.ctx,mid:host&&host.dataset.mid};
@@ -1619,24 +1666,38 @@ document.addEventListener('pointerdown',e=>{
     // the first time it is picked up, show the whole photo instead of a square crop
     const img=ph.querySelector('img');
     if(fresh&&img&&img.naturalWidth){const r=img.naturalHeight/img.naturalWidth;if(r>.25&&r<4)p.h=+(p.w*r).toFixed(4)}
-    g.mode='move';g.s={...p};g.W=ph.closest('.flow').getBoundingClientRect().width;
+    phGrab('move',null,ph,p,g);
     phFlowRefresh();
   },380);
 });
+// what a press on a photo starts from: its place, the board width, and how far the page is scrolled
+function phGrab(mode,e,el,p,g){
+  const f=el.closest('.flow'),sc=scrollerOf(f);
+  g=g||{pid:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY};
+  Object.assign(g,{mode,s:{...p},W:f.getBoundingClientRect().width,sc0:scTop(sc)});
+  g.es={sc,y:g.ly,on:true,tick:()=>phMove(g)};
+  return g;
+}
 let phRaf=0;
-document.addEventListener('pointermove',e=>{
-  const g=phG;if(!g||e.pointerId!==g.pid)return;
-  if(g.mode==='wait'){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>8){clearTimeout(g.timer);phG=null}return}
+// place the photo where the finger is now (the page may have scrolled under it near the screen edge)
+function phMove(g){
   const p=phEdit&&S.phPos&&S.phPos[phEdit.id];if(!p||!g.W)return;
-  const dx=(e.clientX-g.x)/g.W,dy=(e.clientY-g.y)/g.W,s=g.s;
+  const dx=(g.lx-g.x)/g.W,dy=(g.ly-g.y+scTop(g.es.sc)-g.sc0)/g.W,s=g.s;
   if(g.mode==='move'){p.x=Math.min(Math.max(0,s.x+dx),1-p.w);p.y=Math.max(0,s.y+dy)}
   else{const r=s.h/s.w,d=Math.max(dx,dy/r);p.w=Math.min(Math.max(.12,s.w+d),1-s.x);p.h=p.w*r}
   p.x=+p.x.toFixed(4);p.y=+p.y.toFixed(4);p.w=+p.w.toFixed(4);p.h=+p.h.toFixed(4);
   if(!phRaf)phRaf=requestAnimationFrame(()=>{phRaf=0;phFlowRefresh()});
+}
+document.addEventListener('pointermove',e=>{
+  const g=phG;if(!g||e.pointerId!==g.pid)return;
+  g.lx=e.clientX;g.ly=e.clientY;
+  if(g.mode==='wait'){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>8){clearTimeout(g.timer);phG=null}return}
+  phMove(g);
+  if(g.es){g.es.y=e.clientY;edgeScroll(g.es)}
 });
 function phUp(e){
-  const g=phG;if(!g||(e.pointerId!==g.pid))return;clearTimeout(g.timer);phG=null;
-  if(g.mode==='move'||g.mode==='size'){const o=phEdit&&phOwner(phEdit);save();if(o)o.done();suppressClick()}
+  const g=phG;if(!g||(e.pointerId!==g.pid))return;clearTimeout(g.timer);if(g.es)g.es.on=false;phG=null;
+  if(g.mode==='move'||g.mode==='size'){const o=phEdit&&phOwner(phEdit);save();if(o)o.done();if(heldRender){heldRender=false;render()}suppressClick()}
 }
 document.addEventListener('pointerup',phUp);document.addEventListener('pointercancel',phUp);
 document.addEventListener('touchmove',e=>{if(phG&&phG.mode!=='wait')e.preventDefault()},{passive:false});
@@ -2109,7 +2170,7 @@ function actDelete(){
   snap();S.tasks=S.tasks.filter(x=>x.id!==t.id);save();back();toast('削除しました',true);
 }
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('#m-grid .t,.sw'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#m-grid .t,.sw,#mm-list .memo'))e.preventDefault()});
 
 /* ---------- notifications ---------- */
 function checkNotify(){
