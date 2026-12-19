@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#F1EADF">
+<meta name="theme-color" content="#F5F1E8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Noto+Sans+JP:wght@400;500&family=Noto+Serif+JP:wght@400;500&display=swap" rel="stylesheet">
-<script>try{var _q=new URLSearchParams(location.search),_t=_q.get('preview')||JSON.parse(localStorage.getItem('yusen.v1')||'{}').theme||'ink';if(/^(inkdark|seigaiha)$/.test(_t))_t='ink';if(_t!=='stone'){document.documentElement.dataset.theme=_t;if(_t==='ink')document.documentElement.dataset.ink='1'}}catch(e){}</script>
+<script>try{var _q=new URLSearchParams(location.search),_t=_q.get('preview')||JSON.parse(localStorage.getItem('yusen.v1')||'{}').theme||'serif';if(/^(inkdark|seigaiha)$/.test(_t))_t='ink';if(_t!=='stone'){document.documentElement.dataset.theme=_t;if(_t==='ink')document.documentElement.dataset.ink='1'}}catch(e){}</script>
 <style>
 :root{
   --bg:#F2F1EE;--card:#fff;--ink:#1F1E1C;
@@ -1078,22 +1078,22 @@ if(window.visualViewport){
 
 /* ---------- themes ---------- */
 const THEMES=[
+  {id:'serif',name:'明朝',bg:'#F5F1E8',card:'#FFFDF7',acc:'#2A2620',soft:'#EAE4D7',r:4,serif:true},
   {id:'ink',name:'墨流し',bg:'#F1EADF',card:'#FAF7F0',acc:'#1A1A1A',soft:'#E4DDCF',r:5,ink:1,pv:'url(ink/art/emblem.png) center/78% auto no-repeat,#F1EADF'},
   {id:'stone',name:'ストーン',bg:'#F2F1EE',card:'#FFFFFF',acc:'#1F1E1C',soft:'#E7E5E0',r:7},
   {id:'midnight',name:'ミッドナイト',bg:'#161615',card:'#222120',acc:'#ECEAE4',soft:'#2B2A28',r:7},
   {id:'sage',name:'セージ',bg:'#ECEFE8',card:'#FBFCF9',acc:'#3D5244',soft:'#DCE4D7',r:7},
   {id:'terracotta',name:'テラコッタ',bg:'#F3ECE4',card:'#FFFCF8',acc:'#B4583C',soft:'#EBDFD2',r:7},
-  {id:'mono',name:'モノ',bg:'#F3F3F3',card:'#FFFFFF',acc:'#000000',soft:'#E6E6E6',r:2},
-  {id:'serif',name:'明朝',bg:'#F5F1E8',card:'#FFFDF7',acc:'#2A2620',soft:'#EAE4D7',r:4,serif:true}
+  {id:'mono',name:'モノ',bg:'#F3F3F3',card:'#FFFFFF',acc:'#000000',soft:'#E6E6E6',r:2}
 ];
 function applyTheme(id){
-  const th=THEMES.find(x=>x.id===(id||'ink'))||THEMES.find(x=>x.id==='ink'),root=document.documentElement;
+  const th=THEMES.find(x=>x.id===(id||'serif'))||THEMES.find(x=>x.id==='serif'),root=document.documentElement;
   if(th.id==='stone')delete root.dataset.theme;else root.dataset.theme=th.id;
   if(th.ink)root.dataset.ink='1';else delete root.dataset.ink;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th.bg;
 }
 function renderThemes(){
-  const curT=THEMES.some(x=>x.id===S.theme)?S.theme:'ink';
+  const curT=THEMES.some(x=>x.id===S.theme)?S.theme:'serif';
   $('#themes').innerHTML=THEMES.map(th=>{const c=`border-radius:${th.r}px`;
     return`<button class="th${curT===th.id?' on':''}" data-theme-id="${th.id}"><span class="th-pv" style="background:${th.pv||th.bg}"><i style="background:${th.acc};${c}"></i><i style="background:${th.card};${c}"></i><i style="background:${th.card};${c}"></i><i style="background:${th.soft};${c}"></i></span><span${th.serif?' style="font-family:\'Noto Serif JP\',serif"':''}>${th.name}</span></button>`}).join('');
 }
