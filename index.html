@@ -110,6 +110,7 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .flow-l{float:left}
 .flow-r{float:right}
 .flow .ph{position:absolute;aspect-ratio:auto}
+.flow .ph.editing,.ph-rs{touch-action:none}
 .flow-t{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.8;min-height:1.8em}
 .flow-t .ph-ph{color:var(--faint)}
 #d-memo[hidden]{display:none}
@@ -140,6 +141,10 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .add-prev span{font-size:11px;color:var(--mute);letter-spacing:.1em;margin-right:8px}
 .add-prev[hidden]{display:none}
 .t-pfx{font-weight:500;margin-right:1px;letter-spacing:.01em}
+.rep-end[hidden],.end-ins [hidden]{display:none}
+.end-ins{align-items:center}
+.end-nw{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute2);white-space:nowrap}
+.end-nw input{width:84px;height:48px;border-radius:var(--r2);border:0;background:var(--bg);padding:0 14px;font-size:15px;outline:none}
 #d-pfx-row{margin:12px 0 0;justify-content:flex-start}
 #d-pfx-row[hidden]{display:none}
 .pfx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-6px 0 12px;font-size:11.5px;color:var(--mute);letter-spacing:.06em}
@@ -659,6 +664,11 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
         <div class="chips" id="ax-rep">
           <button type="button" data-axr="">なし</button><button type="button" data-axr="daily">毎日</button><button type="button" data-axr="weekdays">平日</button><button type="button" data-axr="weekly">毎週</button><button type="button" data-axr="monthly">毎月</button>
         </div>
+    <div class="rep-end" id="ax-end" hidden>
+      <div class="sh-t s">繰り返しの終わり</div>
+      <div class="chips"><button type="button" data-end="ax:none">ずっと</button><button type="button" data-end="ax:date">日付まで</button><button type="button" data-end="ax:count">回数</button></div>
+      <div class="ins end-ins"><input type="date" id="ax-end-d" aria-label="この日まで"><span class="end-nw" id="ax-end-nw"><input type="number" id="ax-end-n" min="1" max="999" inputmode="numeric" aria-label="回数"><span>回（今回を含む）</span></span></div>
+    </div>
         <div class="sh-t s">プッシュ通知</div>
         <div class="chips" id="ax-ntf">
           <button type="button" data-axn="none">なし</button><button type="button" data-axn="0">期限ちょうど</button><button type="button" data-axn="10">10分前</button><button type="button" data-axn="30">30分前</button><button type="button" data-axn="60">1時間前</button>
@@ -712,6 +722,11 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
     <div class="sh-t s">繰り返し</div>
     <div class="chips" id="due-rep">
       <button data-rep="">なし</button><button data-rep="daily">毎日</button><button data-rep="weekdays">平日</button><button data-rep="weekly">毎週</button><button data-rep="monthly">毎月</button>
+    </div>
+    <div class="rep-end" id="due-end" hidden>
+      <div class="sh-t s">繰り返しの終わり</div>
+      <div class="chips"><button type="button" data-end="due:none">ずっと</button><button type="button" data-end="due:date">日付まで</button><button type="button" data-end="due:count">回数</button></div>
+      <div class="ins end-ins"><input type="date" id="due-end-d" aria-label="この日まで"><span class="end-nw" id="due-end-nw"><input type="number" id="due-end-n" min="1" max="999" inputmode="numeric" aria-label="回数"><span>回（今回を含む）</span></span></div>
     </div>
     <button class="big" data-act="due-ok">決定</button>
   </div>
@@ -800,7 +815,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-25';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-26';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -811,6 +826,8 @@ const QUADS={
 const ORDER=['now','plan','share','later'];   // the four matrix cells
 const ORDER_ALL=[...ORDER,'sub'];
 const REP={daily:'毎日',weekdays:'平日',weekly:'毎週',monthly:'毎月'};
+function endLabel(e){if(!e)return'';if(e.until){const d=new Date(e.until+'T00:00');return'（'+(d.getMonth()+1)+'/'+d.getDate()+'まで）'}return e.left?'（あと'+e.left+'回）':''}
+function repLabel(t){return REP[t.repeat]+endLabel(t.repEnd)}
 const WD='日月火水木金土';
 
 /* ---------- utils ---------- */
@@ -927,7 +944,7 @@ function subLine(t){
   const p=[];const f=fmtDue(t);if(f)p.push(f);
   if(t.subtasks.length)p.push(`${t.subtasks.filter(s=>s.done).length}/${t.subtasks.length}`);
   if(t.from)p.push(t.from+' さん');
-  if(t.repeat&&p.length<3)p.push('↻ '+REP[t.repeat]);
+  if(t.repeat&&p.length<3)p.push('↻ '+repLabel(t));
   if(t.photos&&t.photos.length)p.push('写真'+t.photos.length);
   return p.length?p.join(' · '):'期限なし';
 }
@@ -1113,7 +1130,8 @@ function askDeleteMemo(id,fromSheet){
   document.addEventListener('pointerdown',e=>{
     const el=e.target.closest('#mm-list .memo');if(!el||e.button>0||e.target.closest('.ph,.memo-cb,.memo-exp'))return;
     g={el,id:el.dataset.mid,x:e.clientX,y:e.clientY,pid:e.pointerId};
-    g.timer=setTimeout(()=>{if(!g)return;if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}memoDrag={id:g.id,on:true};renderPad()},420);
+    // nodes are moved, never rebuilt, while the finger is down (a rebuilt node loses the touch and the page scrolls)
+    g.timer=setTimeout(()=>{if(!g)return;if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}memoDrag={id:g.id,on:true};g.el.classList.add('lifted')},420);
   });
   document.addEventListener('pointermove',e=>{
     if(!g||e.pointerId!==g.pid)return;
@@ -1121,7 +1139,8 @@ function askDeleteMemo(id,fromSheet){
     const over=document.elementFromPoint(e.clientX,e.clientY),o=over&&over.closest('#mm-list .memo');
     if(!o||o.dataset.mid===memoDrag.id)return;
     const i=S.memos.findIndex(x=>x.id===memoDrag.id),j=S.memos.findIndex(x=>x.id===o.dataset.mid);if(i<0||j<0)return;
-    const [m]=S.memos.splice(i,1);S.memos.splice(j,0,m);renderPad();
+    const [m]=S.memos.splice(i,1);S.memos.splice(j,0,m);
+    g.el.parentNode.insertBefore(g.el,j>i?o.nextSibling:o);
   });
   const up=e=>{
     if(!g||e.pointerId!==g.pid)return;clearTimeout(g.timer);g=null;
@@ -1264,7 +1283,7 @@ function renderDetail(){
   const t=get(curId);if(!t)return;
   const ti=$('#d-title');if(document.activeElement!==ti)ti.textContent=t.title;
   const meta=[...t.tags];
-  if(t.repeat)meta.push('↻ '+REP[t.repeat]);
+  if(t.repeat)meta.push('↻ '+repLabel(t));
   if(t.to)meta.push(t.to+'さんと共有中');if(t.from)meta.push(t.from+'さんから');
   $('#d-meta').textContent=meta.join(' · ');
   $('#d-pfx-row').hidden=!t.due;$$('#d-pfx button').forEach(b=>b.classList.toggle('on',b.dataset.dpfx===(t.pfx||'none')));
@@ -1342,9 +1361,13 @@ function complete(id){
   let msg='完了しました';
   if(t.repeat&&t.due){
     const nd=nextDue(t.due,t.repeat),delta=parseDue(nd)-parseDue(t.due);
-    const c=mk({title:t.title,quad:t.quad,due:nd,repeat:t.repeat,tags:[...t.tags],memo:t.memo,to:t.to,from:t.from,pfx:t.pfx||null,
+    // the repeat's end: stop after the given date, or after the given number of times
+    const e=t.repEnd,nextEnd=e?{...e}:null;let more=true;
+    if(e&&e.until&&nd.slice(0,10)>e.until)more=false;
+    if(e&&e.left){if(e.left<=1)more=false;else nextEnd.left=e.left-1}
+    const c=!more?null:mk({repEnd:nextEnd,title:t.title,quad:t.quad,due:nd,repeat:t.repeat,tags:[...t.tags],memo:t.memo,to:t.to,from:t.from,pfx:t.pfx||null,
       subtasks:t.subtasks.map(s=>sub(s.title)),notifyAt:t.notifyAt?local(new Date(new Date(t.notifyAt).getTime()+delta)):null});
-    S.tasks.push(c);t.repeat=null;msg='完了 · 次回 '+fmtDue(c);
+    if(c){S.tasks.push(c);msg='完了 · 次回 '+fmtDue(c)}else msg='完了 · 繰り返しはこれで終わりです';t.repeat=null;
   }
   save();render();toast(msg,true);
 }
@@ -1379,6 +1402,13 @@ function parseInput(raw){
   s=s.replace(/毎月(\d{1,2})日/,(m,d)=>{out.repeat='monthly';let x=monthDay(0,+d);if(x<today)x=monthDay(1,+d);out.date=x;return' '});
   s=s.replace(/毎月/,()=>{out.repeat='monthly';return' '});
   s=s.replace(/毎週の?([月火水木金土日])?(曜日?)?/,(m,w)=>{out.repeat='weekly';if(w)out.wd=WD.indexOf(w);return' '});
+  // end of a repeat: 「3回」「12/31まで」「3月末まで」
+  if(out.repeat){
+    s=s.replace(/(\d{1,3})回(で終わり|まで)?/,(m,n)=>{if(+n>0)out.repEnd={left:+n};return' '});
+    s=s.replace(/(\d{1,2})[\/月](\d{1,2})日?まで/,(m,a,b)=>{out.repEnd={until:ymd(mkDate(+a,+b))};return' '});
+    s=s.replace(/(\d{1,2})月末まで/,(m,a)=>{let x=new Date(now.getFullYear(),+a,0);if(x<today)x=new Date(now.getFullYear()+1,+a,0);out.repEnd={until:ymd(x)};return' '});
+    s=s.replace(/来月末まで/,()=>{out.repEnd={until:ymd(monthDay(1,31))};return' '});
+  }
   s=s.replace(/(再来週|来週|今週)の?([月火水木金土日])曜日?/,(m,k,w)=>setD(weekDay(OFF[k],WD.indexOf(w))));
   s=s.replace(/(再来週|来週|今週)末/,(m,k)=>setD(weekDay(OFF[k],6)<today?today:weekDay(OFF[k],6)));
   s=s.replace(/週末/,()=>setD(weekDay(0,6)<today?today:weekDay(0,6)));
@@ -1540,7 +1570,29 @@ function phEndEdit(){if(!phEdit)return;const p=phEdit;phEdit=null;const o=phOwne
 // redraw just the flow the photo is in (keeps its text), without rebuilding the whole screen
 function phFlowRefresh(){
   const el=phEl(),f=el&&el.closest('.flow'),o=phEdit&&phOwner(phEdit);if(!f||!o)return;
-  const t=f.querySelector('.flow-t');f.innerHTML=phFlowInner(o.arr,phEdit.ctx,t?t.outerHTML:'');phHydrate();
+  // Update the existing nodes in place instead of replacing them: the photo under the finger must stay in the page,
+  // or the browser stops sending its touch events to us and scrolls the page instead of moving the photo.
+  const tmp=document.createElement('div');tmp.innerHTML=phFlowInner(o.arr,phEdit.ctx,'');
+  const text=f.querySelector('.flow-t');
+  const old={};f.querySelectorAll('.ph[data-ph]').forEach(b=>{old[b.dataset.ph]=b});
+  const oldF={l:f.querySelector('.flow-l'),r:f.querySelector('.flow-r')};
+  const keep=new Set();
+  tmp.querySelectorAll('.flow-f').forEach(nf=>{
+    const side=nf.classList.contains('flow-l')?'l':'r';
+    let ff=oldF[side];if(!ff){ff=document.createElement('div');}
+    ff.className=nf.className;ff.setAttribute('style',nf.getAttribute('style'));
+    f.insertBefore(ff,side==='l'?f.firstChild:(text||null));keep.add(ff);
+    nf.querySelectorAll('.ph[data-ph]').forEach(nb=>{
+      let b=old[nb.dataset.ph];
+      if(b){b.className=nb.className;b.setAttribute('style',nb.getAttribute('style'));
+        const hadRs=b.querySelector('.ph-rs'),needRs=nb.querySelector('.ph-rs');
+        if(needRs&&!hadRs)b.appendChild(needRs);else if(!needRs&&hadRs)hadRs.remove();
+        if(b.parentNode!==ff)ff.appendChild(b);}
+      else ff.appendChild(nb);
+    });
+  });
+  for(const k of ['l','r'])if(oldF[k]&&!keep.has(oldF[k]))oldF[k].remove();
+  phHydrate();
 }
 document.addEventListener('pointerdown',e=>{
   if(e.button>0)return;
@@ -1548,6 +1600,12 @@ document.addEventListener('pointerdown',e=>{
   if(rs&&phEdit){e.preventDefault();const el=phEl(),p=S.phPos&&S.phPos[phEdit.id];if(!el||!p)return;
     phG={mode:'size',pid:e.pointerId,x:e.clientX,y:e.clientY,s:{...p},W:el.closest('.flow').getBoundingClientRect().width};return}
   const ph=e.target.closest('.flow .ph[data-ph]');if(!ph||e.target.closest('.ph-x'))return;
+  // the photo being arranged can be dragged again right away, no second long-press
+  if(phEdit&&ph.classList.contains('editing')&&ph.dataset.ph===phEdit.id){
+    const p=S.phPos&&S.phPos[phEdit.id];if(!p)return;e.preventDefault();
+    phG={mode:'move',pid:e.pointerId,x:e.clientX,y:e.clientY,s:{...p},W:ph.closest('.flow').getBoundingClientRect().width};
+    ph.classList.add('lifted');return;
+  }
   const g={ph,x:e.clientX,y:e.clientY,pid:e.pointerId,mode:'wait'};phG=g;
   g.timer=setTimeout(()=>{if(phG!==g)return;
     if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
@@ -1613,7 +1671,7 @@ function confirmAsk(title,sub,okLabel,fn){
 let addQ='now';
 // detail settings picked in the pulled-up part of the add sheet; d/r stay undefined until touched so typed words still count
 let ax={};
-function axReset(){ax={d:undefined,r:undefined,n:'none',tags:[],photos:[]};$('#ax-d').value='';$('#ax-t').value='';$('#ax-tag-in').value=''}
+function axReset(){ax={end:undefined,d:undefined,r:undefined,n:'none',tags:[],photos:[]};$('#ax-d').value='';$('#ax-t').value='';$('#ax-tag-in').value=''}
 axReset();
 function openAdd(q){
   addQ=q||'now';syncAddQ();axReset();setAddFull(false);
@@ -1668,7 +1726,7 @@ function axDue(p){
 function axRep(p){return ax.r===undefined?p.repeat:(ax.r||null)}
 function addPlan(){
   const v=$('#add-input').value.trim(),p=parseInput(v);
-  let due=axDue(p);const repeat=axRep(p);
+  let due=axDue(p);const repeat=axRep(p);const repEnd=repeat?(ax.end===undefined?(p.repEnd||null):ax.end):null;
   if(!due&&repeat)due=todayStr();
   let notifyAt=null;
   if(ax.n!=='none'){
@@ -1679,7 +1737,7 @@ function addPlan(){
   // the name is kept as typed; the date/weekday is shown in front of it wherever tasks are listed (see pfxHTML)
   // the prefix choice is stored on the task, and only when a date or weekday was written or picked
   const pfx=(p.dateWords||ax.d)&&due&&S.addPfx&&S.addPfx!=='none'?S.addPfx:null;
-  return{v,p,title:p.title,pfx,shown:(pfx?datePrefix(due,pfx):'')+p.title,due,repeat,notifyAt,tags,photos:[...ax.photos]};
+  return{v,p,repEnd,title:p.title,pfx,shown:(pfx?datePrefix(due,pfx):'')+p.title,due,repeat,notifyAt,tags,photos:[...ax.photos]};
 }
 function datePrefix(due,mode){
   const m=mode||S.addPfx||'none';if(m==='none'||!due)return'';
@@ -1698,7 +1756,7 @@ function updHint(){
   const a=addPlan(),k=[];
   const pv=$('#add-prev');pv.hidden=false;pv.innerHTML='<span>タスク名</span>'+(a.shown!==a.title?'<b class="t-pfx">'+esc(a.shown.slice(0,a.shown.length-a.title.length))+'</b>':'')+esc(a.title);
   if(a.due){const d=parseDue(a.due);k.push((a.due.slice(0,10)===todayStr()?'今日':md(d)+'（'+WD[d.getDay()]+'）')+(hasTime(a.due)?' '+hm(d):''))}
-  if(a.repeat)k.push('↻ '+REP[a.repeat]);
+  if(a.repeat)k.push('↻ '+REP[a.repeat]+endLabel(a.repEnd));
   if(a.notifyAt)k.push('通知 '+hm(new Date(a.notifyAt)));
   a.tags.forEach(t=>k.push('#'+t));
   if(a.photos.length)k.push('写真'+a.photos.length);
@@ -1709,6 +1767,7 @@ function renderAx(){
   const p=parseInput($('#add-input').value.trim());
   if(ax.d===undefined){const d=p.due;$('#ax-d').value=d?d.slice(0,10):'';$('#ax-t').value=d&&hasTime(d)?d.slice(11,16):''}
   const r=axRep(p)||'';$$('#ax-rep button').forEach(b=>b.classList.toggle('on',b.dataset.axr===r));
+  endUI('ax',r?(ax.end===undefined?(p.repEnd||null):ax.end):null,!!r);
   $$('#ax-ntf button').forEach(b=>b.classList.toggle('on',b.dataset.axn===ax.n));
   const known=[...new Set(S.tasks.flatMap(t=>t.tags||[]).concat(ax.tags))].slice(0,30);
   $('#ax-tags').innerHTML=known.length?known.map(t=>`<button type="button" data-axtag="${esc(t)}" class="${ax.tags.includes(t)||p.tags.includes(t)?'on':''}">#${esc(t)}</button>`).join(''):'<span class="mute small">まだタグはありません</span>';
@@ -1731,7 +1790,7 @@ $('#add-form').addEventListener('submit',async e=>{
   e.preventDefault();const inp=$('#add-input'),v=inp.value.trim();
   if(!v){if(!$('#sh-add').classList.contains('full'))inp.focus();else toast('タスク名を入れてください');return}
   const a=addPlan();
-  const t=mk({title:a.title,quad:addQ,due:a.due,repeat:a.repeat,tags:a.tags,notifyAt:a.notifyAt});if(a.pfx)t.pfx=a.pfx;
+  const t=mk({title:a.title,quad:addQ,due:a.due,repeat:a.repeat,tags:a.tags,notifyAt:a.notifyAt});if(a.pfx)t.pfx=a.pfx;if(a.repEnd&&(a.repEnd.until||a.repEnd.left))t.repEnd=a.repEnd;
   if(a.photos.length)t.photos=a.photos;
   S.tasks.push(t);
   const wasFull=$('#sh-add').classList.contains('full');
@@ -1761,16 +1820,34 @@ let dueRep='';
 function openDue(){
   const t=cur();if(!t)return;
   $('#due-d').value=t.due?t.due.slice(0,10):'';$('#due-t').value=hasTime(t.due)?t.due.slice(11,16):'';
-  dueRep=t.repeat||'';syncRep();openLayer($('#sh-due'));
+  dueRep=t.repeat||'';dueEnd=t.repEnd?{...t.repEnd}:null;syncRep();openLayer($('#sh-due'));
 }
-function syncRep(){$$('#due-rep button').forEach(b=>b.classList.toggle('on',b.dataset.rep===dueRep))}
+function syncRep(){$$('#due-rep button').forEach(b=>b.classList.toggle('on',b.dataset.rep===dueRep));endUI('due',dueEnd,!!dueRep)}
+let dueEnd=null;
+// the 'end of repeat' controls (used in the due sheet and in the add sheet's details)
+function endUI(p,end,show){
+  $('#'+p+'-end').hidden=!show;const type=end?(end.until?'date':'count'):'none';
+  $$('#'+p+'-end [data-end]').forEach(b=>b.classList.toggle('on',b.dataset.end===p+':'+type));
+  const d=$('#'+p+'-end-d'),n=$('#'+p+'-end-n');d.hidden=type!=='date';$('#'+p+'-end-nw').hidden=type!=='count';
+  if(type==='date'&&document.activeElement!==d)d.value=end.until||'';
+  if(type==='count'&&document.activeElement!==n)n.value=end.left||'';
+}
+function endPick(type,dueStr){
+  if(type==='date'){const b=dueStr?new Date(dueStr.slice(0,10)+'T00:00'):new Date();b.setMonth(b.getMonth()+1);return{until:ymd(b)}}
+  if(type==='count')return{left:5};return null;
+}
+['due','ax'].forEach(p=>{
+  $('#'+p+'-end-d').addEventListener('input',e=>{const v=e.target.value;if(!v)return;if(p==='due')dueEnd={until:v};else{ax.end={until:v};updHint()}});
+  $('#'+p+'-end-n').addEventListener('input',e=>{const n=Math.min(999,parseInt(e.target.value,10)||0);if(n<1)return;if(p==='due')dueEnd={left:n};else{ax.end={left:n};updHint()}});
+  $('#'+p+'-end-n').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
+});
 function dueOk(){
   const t=cur();if(!t)return back();
   let d=$('#due-d').value;const tm=$('#due-t').value;
   if(!d&&(tm||dueRep))d=todayStr();
   const nd=d?(tm?d+'T'+tm:d):null;
   if(nd!==t.due&&t.notifyAt&&t.due&&nd){const delta=parseDue(nd)-parseDue(t.due);t.notifyAt=local(new Date(new Date(t.notifyAt).getTime()+delta));t.notified=false}
-  t.due=nd;t.repeat=dueRep||null;save();back();
+  t.due=nd;t.repeat=dueRep||null;t.repEnd=dueRep&&dueEnd&&(dueEnd.until||dueEnd.left)?dueEnd:null;save();back();
 }
 /* notify sheet */
 function openNtf(){const t=cur();if(!t)return;$('#ntf-dt').value=t.notifyAt||'';openLayer($('#sh-ntf'))}
@@ -1849,7 +1926,12 @@ let suppress=false;
 document.addEventListener('click',e=>{
   if(suppress){e.preventDefault();e.stopPropagation();return}
   // while a photo is being arranged, a tap on it does nothing and a tap anywhere else finishes arranging
-  if(phEdit&&!e.target.closest('.ph-x')){e.preventDefault();if(!e.target.closest('.ph.editing'))phEndEdit();return}
+  // A tap inside the photo area only finishes arranging; a tap anywhere else (back, buttons…) finishes it and does its job too.
+  if(phEdit&&!e.target.closest('.ph-x')){
+    if(e.target.closest('.ph.editing')){e.preventDefault();return}
+    const inFlow=!!e.target.closest('.flow');phEndEdit();
+    if(inFlow){e.preventDefault();return}
+  }
   const tab=e.target.closest('[data-view]');if(tab){setView(tab.dataset.view);return}
   const pk=e.target.closest('[data-pick]');if(pk){const id=pk.dataset.pick;if(picked.has(id))picked.delete(id);else{if(picked.size>=30){toast('一度に送れるのは30件までです');return}picked.add(id)}renderSelect();return}
   if(e.target.closest('[data-act="tf-toggle"]')){tfOpen=!tfOpen;renderTF();return}
@@ -1875,6 +1957,9 @@ document.addEventListener('click',e=>{
   const dq=e.target.closest('[data-dq]');if(dq){const k=dq.dataset.dq,n=new Date();
     if(k==='none'){$('#due-d').value='';$('#due-t').value='';dueRep='';syncRep()}else $('#due-d').value=ymd(k==='today'?n:k==='tomorrow'?addDays(n,1):addDays(n,7));return}
   const rp=e.target.closest('[data-rep]');if(rp){dueRep=rp.dataset.rep;syncRep();return}
+  const en=e.target.closest('[data-end]');if(en){const [p,type]=en.dataset.end.split(':');
+    if(p==='due'){dueEnd=endPick(type,$('#due-d').value||null);syncRep()}
+    else{const pv=addPlan();ax.end=endPick(type,pv.due);refreshAdd()}return}
   const nq=e.target.closest('[data-nq]');if(nq){const k=nq.dataset.nq;
     if(k==='none')$('#ntf-dt').value='';else{const b=ntfBase();$('#ntf-dt').value=local(new Date(b.getTime()-(+k)*60000))}return}
   const a=e.target.closest('[data-act]');
