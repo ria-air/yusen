@@ -95,10 +95,12 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .viewer-bar{display:flex;justify-content:space-between;padding:calc(var(--safe-t) + 10px) 16px 10px}
 .viewer-bar button{color:#fff;font-size:14px;padding:10px 14px;border-radius:var(--rp);background:rgba(255,255,255,.12);letter-spacing:.06em}
 .viewer-bar button[hidden]{display:none}
-/* per-photo size: 小 = 1/4, 中 = 1/2 (2x2), 大 = full width */
 .ph-row{grid-auto-flow:row dense}
-.ph.s2{grid-column:span 2;grid-row:span 2}
-.ph.s4{grid-column:1/-1;aspect-ratio:4/3}
+/* free-layout photo board */
+.ph-wrap{container-type:inline-size;margin-top:10px}
+.ph-board{position:relative;width:100%;min-height:40px}
+.ph-board .ph{position:absolute;aspect-ratio:auto}
+.ph-add.ph-add-line{aspect-ratio:auto;flex-direction:row;width:100%;padding:12px 0;margin-top:10px}
 .ph-x{width:24px;height:24px;line-height:24px}
 .ph-x::after{content:"";position:absolute;inset:-8px}
 .ph{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;transition:transform .15s,box-shadow .15s}
@@ -109,15 +111,6 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .ph-rs{position:absolute;right:-9px;bottom:-9px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;touch-action:none;z-index:4;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .ph-rs::after{content:"";position:absolute;inset:-10px}
 .ph-hint{grid-column:1/-1;font-size:11px;color:var(--mute);letter-spacing:.04em;text-align:center;padding:2px 0}
-.viewer-tools{display:flex;flex-direction:column;gap:10px;align-items:center;padding:12px 16px calc(var(--safe-b) + 16px)}
-.viewer-tools .lbl2{font-size:11px;color:rgba(255,255,255,.55);letter-spacing:.12em}
-.vt-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
-.vt-seg{display:grid;grid-template-columns:repeat(3,auto);gap:2px;background:rgba(255,255,255,.1);border-radius:var(--rp);padding:3px}
-.vt-seg button,.vt-btn{padding:8px 16px;border-radius:var(--rp);font-size:13px;color:#fff;letter-spacing:.06em}
-.vt-seg button.on{background:#fff;color:#111}
-.vt-btn{background:rgba(255,255,255,.12)}
-.vt-btn:disabled{opacity:.3}
-.vt-pos{font-size:12px;color:rgba(255,255,255,.7);min-width:44px;text-align:center}
 /* add sheet: pull up for details */
 #sh-add{max-height:calc(92dvh - var(--kb))}
 #sh-add:not(.full) .add-more{display:none}
@@ -614,7 +607,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
       </div>
       <div class="card">
         <div class="card-h"><span>写真</span><span class="mute" id="d-ph-c"></span></div>
-        <div class="ph-row" id="d-ph" style="display:grid"></div>
+        <div id="d-ph"></div>
       </div>
       <button class="del" data-act="delete">このタスクを削除</button>
     </div>
@@ -678,10 +671,6 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
   <div class="viewer" id="ph-view">
     <div class="viewer-bar"><button data-act="back">閉じる</button><button data-act="ph-del" id="ph-del">この写真を消す</button></div>
     <img id="ph-img" alt="">
-    <div class="viewer-tools">
-      <div class="vt-row"><span class="lbl2">一覧での大きさ</span><div class="vt-seg" id="ph-size"><button data-phsz="1">小</button><button data-phsz="2">中</button><button data-phsz="4">大</button></div></div>
-      <div class="vt-row"><button class="vt-btn" data-act="ph-move" data-dir="-1" id="ph-prev">◀ 前へ</button><span class="vt-pos" id="ph-pos"></span><button class="vt-btn" data-act="ph-move" data-dir="1" id="ph-next">後ろへ ▶</button></div>
-    </div>
   </div>
   <input type="file" id="ph-file" accept="image/*" multiple hidden>
 
@@ -784,7 +773,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-22';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-23';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -1044,7 +1033,7 @@ function renderPad(){
   $('#mc-c').textContent=subs.length?String(subs.length):'';
   $('#mc-list').innerHTML=subs.length?`<div class="box">${subs.map(t=>row(t)).join('')}</div>`:'';
   $('#mm-c').textContent=S.memos.length?String(S.memos.length):'';
-  $('#mm-list').innerHTML=S.memos.map(m=>`<div class="memo" data-mid="${m.id}" data-act="memo-tap">${m.text?`<div class="memo-t">${esc(m.text)}</div>`:''}${m.photos&&m.photos.length?`<div class="ph-row">${phThumbs(m.photos,'memo',true)}</div>`:''}<div class="memo-m"><button class="memo-exp" data-act="memo-exp">${expiryLabel(m)}</button><span class="mute small">タップで消す</span></div></div>`).join('');
+  $('#mm-list').innerHTML=S.memos.map(m=>`<div class="memo" data-mid="${m.id}" data-act="memo-tap">${m.text?`<div class="memo-t">${esc(m.text)}</div>`:''}${phBoard(m.photos,'memo')}<div class="memo-m"><button class="memo-exp" data-act="memo-exp">${expiryLabel(m)}</button><span class="mute small">タップで消す</span></div></div>`).join('');
   $$('#mm-exp button').forEach(b=>b.classList.toggle('on',b.dataset.mexp===(S.memoExp||'none')));
   $('#mm-ph').innerHTML=phThumbs(memoPh,'memo-new',true);
   updMemoRow();phHydrate();
@@ -1209,7 +1198,7 @@ function renderDetail(){
   $('#d-subs').innerHTML=t.subtasks.map(s=>`<div class="st${s.done?' done':''}" data-sid="${s.id}"><button class="sdot" data-act="sub" aria-label="完了"></button><span class="stt">${esc(s.title)}</span><button class="sdel" data-act="subdel" aria-label="削除">×</button></div>`).join('');
   const m=$('#d-memo');if(document.activeElement!==m){m.value=t.memo;autoH(m)}
   const ph=t.photos||[];$('#d-ph-c').textContent=ph.length?String(ph.length):'';
-  $('#d-ph').innerHTML=phThumbs(ph,'task',true)+(ph.length<PH_MAX?`<button class="ph-add" data-act="task-photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>追加</button>`:'');
+  $('#d-ph').innerHTML=phBoard(ph,'task')+(ph.length<PH_MAX?`<button class="ph-add ph-add-line" data-act="task-photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>追加</button>`:'');
   phHydrate();
   const b=$('#d-done');b.textContent=t.done?'未完了に戻す':'完了にする';b.classList.toggle('ghostbtn',t.done);
 }
@@ -1362,9 +1351,18 @@ function phShrink(file){return new Promise((res,rej)=>{
   img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('decode'))};img.src=u;
 })}
 function phThumbs(ids,ctx,removable){
-  const ed=id=>phEdit&&phEdit.id===id&&phEdit.ctx===ctx;
-  const out=(ids||[]).map(id=>`<button type="button" class="ph s${phSize(id)}${ed(id)?' editing':''}" data-act="ph-open" data-ph="${id}" data-ctx="${ctx}"><img data-phid="${id}" alt="" draggable="false">${removable?`<span class="ph-x" data-act="ph-x" data-ph="${id}" data-ctx="${ctx}">×</span>`:''}${ed(id)?`<span class="ph-rs" aria-label="大きさを変える"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 10v10H10M20 20L9 9"/></svg></span>`:''}</button>`).join('');
-  return out+((ids||[]).some(ed)?'<div class="ph-hint">つかんで移動 ・ 右下の丸を引っぱって大きさ ・ ほかをタップで終了</div>':'');
+  return (ids||[]).map(id=>`<button type="button" class="ph" data-act="ph-open" data-ph="${id}" data-ctx="${ctx}"><img data-phid="${id}" alt="" draggable="false">${removable?`<span class="ph-x" data-act="ph-x" data-ph="${id}" data-ctx="${ctx}">×</span>`:''}</button>`).join('');
+}
+/* Free layout (like a picture set to "square" in Word): each photo keeps its own spot and size.
+   x, y, w, h are shares of the board's width, so the layout scales with the screen. */
+const PH_DEF=.235,PH_STEP=.255;
+function phPos(id,i){const p=S.phPos&&S.phPos[id];return p?p:{x:(i%4)*PH_STEP,y:Math.floor(i/4)*PH_STEP,w:PH_DEF,h:PH_DEF,z:0}}
+function phStyle(p){return`left:${(p.x*100).toFixed(3)}%;top:calc(${p.y.toFixed(4)} * 100cqw);width:${(p.w*100).toFixed(3)}%;height:calc(${p.h.toFixed(4)} * 100cqw);z-index:${(p.z||0)+1}`}
+const phBoardH=L=>`calc(${Math.max(...L.map(p=>p.y+p.h)).toFixed(4)} * 100cqw + 4px)`;
+function phBoard(ids,ctx){
+  if(!ids||!ids.length)return'';
+  const L=ids.map(phPos),ed=id=>phEdit&&phEdit.id===id&&phEdit.ctx===ctx;
+  return`<div class="ph-wrap"><div class="ph-board" data-ctx="${ctx}" style="height:${phBoardH(L)}">${ids.map((id,i)=>`<button type="button" class="ph${ed(id)?' editing':''}" data-act="ph-open" data-ph="${id}" data-ctx="${ctx}" style="${phStyle(L[i])}"><img data-phid="${id}" alt="" draggable="false"><span class="ph-x" data-act="ph-x" data-ph="${id}" data-ctx="${ctx}">×</span>${ed(id)?`<span class="ph-rs" aria-label="大きさを変える"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 10v10H10M20 20L9 9"/></svg></span>`:''}</button>`).join('')}</div></div>${ids.some(ed)?'<div class="ph-hint">指でつかんで好きな位置へ ・ 右下の丸で好きな大きさに ・ ほかをタップで終了</div>':''}`;
 }
 function phHydrate(){
   $$('img[data-phid]:not([src])').forEach(async img=>{
@@ -1404,12 +1402,9 @@ function openPhoto(id,ctx,host){
   const img=$('#ph-img');img.removeAttribute('src');
   const u=phURL.get(id);if(u)img.src=u;else phGet(id).then(b=>{if(b){const x=URL.createObjectURL(b);phURL.set(id,x);img.src=x}}).catch(()=>{});
   $('#ph-del').hidden=false;
-  renderPhTools();
   openLayer($('#ph-view'));
 }
-// size of each photo in its list (stored per photo on this device, like the photos themselves)
-function phSize(id){const s=S.phSz&&S.phSz[id];return s===2||s===4?s:1}
-// the list the open photo lives in, and how to redraw it after a change
+// the list the photo lives in, and how to redraw it after a change
 function phOwner(p){
   if(p.ctx==='task'){const t=cur();if(!t)return null;t.photos=t.photos||[];return{arr:t.photos,done:()=>{save();render()}}}
   if(p.ctx==='memo'){const m=S.memos.find(x=>x.id===p.mid);if(!m||!m.photos)return null;return{arr:m.photos,done:()=>{save();renderPad()}}}
@@ -1417,64 +1412,51 @@ function phOwner(p){
   if(p.ctx==='add')return{arr:ax.photos,done:renderAxPh};
   return null;
 }
-function renderPhTools(){
-  const p=phOpen;if(!p)return;const o=phOwner(p),i=o?o.arr.indexOf(p.id):-1,n=o?o.arr.length:0;
-  $$('#ph-size button').forEach(b=>b.classList.toggle('on',+b.dataset.phsz===phSize(p.id)));
-  $('#ph-prev').disabled=i<=0;$('#ph-next').disabled=i<0||i>=n-1;
-  $('#ph-pos').textContent=i>=0?`${i+1} / ${n}`:'';
-}
-function setPhSize(sz){
-  const p=phOpen;if(!p)return;S.phSz=S.phSz||{};
-  if(sz===1)delete S.phSz[p.id];else S.phSz[p.id]=sz;
-  const o=phOwner(p);save();if(o)o.done();renderPhTools();
-}
-/* long-press a photo: it lifts and follows the finger to a new spot; then drag the corner dot to resize (snaps to 小/中/大) */
+/* long-press a photo on its board: it lifts and follows the finger anywhere; the corner dot resizes it freely */
 var phEdit=null,phG=null;
-function phRedraw(){const o=phEdit&&phOwner(phEdit);if(o)o.done();const el=phEdit&&phEl();if(el&&phG&&phG.mode==='move')el.classList.add('lifted')}
-function phEl(){return phEdit&&$$(`.ph[data-ph="${phEdit.id}"]`).find(e=>e.dataset.ctx===phEdit.ctx)}
+function phEl(){return phEdit&&$$(`.ph-board .ph[data-ph="${phEdit.id}"]`).find(e=>e.dataset.ctx===phEdit.ctx)}
 function phEndEdit(){if(!phEdit)return;const p=phEdit;phEdit=null;const o=phOwner(p);if(o)o.done()}
+function phBoardFit(el){const b=el.closest('.ph-board');if(!b)return;const L=[...b.querySelectorAll('.ph')].map(x=>S.phPos[x.dataset.ph]).filter(Boolean);if(L.length)b.style.height=phBoardH(L)}
 document.addEventListener('pointerdown',e=>{
+  if(e.button>0)return;
   const rs=e.target.closest('.ph-rs');
-  if(rs&&phEdit){e.preventDefault();phG={mode:'size',pid:e.pointerId};return}
-  const ph=e.target.closest('.ph[data-ph]');if(!ph||e.target.closest('.ph-x')||e.button>0)return;
+  if(rs&&phEdit){e.preventDefault();const el=phEl(),p=S.phPos&&S.phPos[phEdit.id];if(!el||!p)return;
+    phG={mode:'size',pid:e.pointerId,x:e.clientX,y:e.clientY,s:{...p},W:el.closest('.ph-board').getBoundingClientRect().width};return}
+  const ph=e.target.closest('.ph-board .ph[data-ph]');if(!ph||e.target.closest('.ph-x'))return;
   const g={ph,x:e.clientX,y:e.clientY,pid:e.pointerId,mode:'wait'};phG=g;
   g.timer=setTimeout(()=>{if(phG!==g)return;
     if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
-    const host=ph.closest('[data-mid]');
-    phEdit={id:ph.dataset.ph,ctx:ph.dataset.ctx,mid:host&&host.dataset.mid};g.mode='move';phRedraw();
+    const host=ph.closest('[data-mid]'),id=ph.dataset.ph;
+    phEdit={id,ctx:ph.dataset.ctx,mid:host&&host.dataset.mid};
+    const o=phOwner(phEdit);if(!o){phEdit=null;phG=null;return}
+    // pin every photo on this board where it is now, so moving one never shifts the others
+    S.phPos=S.phPos||{};const fresh=!S.phPos[id];
+    o.arr.forEach((x,i)=>{if(!S.phPos[x])S.phPos[x]={...phPos(x,i)}});
+    const p=S.phPos[id];S.phZ=(S.phZ||0)+1;p.z=S.phZ;
+    // the first time it is picked up, show the whole photo instead of a square crop
+    const img=ph.querySelector('img');
+    if(fresh&&img&&img.naturalWidth){const r=img.naturalHeight/img.naturalWidth;if(r>.25&&r<4)p.h=+(p.w*r).toFixed(4)}
+    g.mode='move';g.s={...p};g.W=ph.closest('.ph-board').getBoundingClientRect().width;
+    o.done();const el=phEl();if(el)el.classList.add('lifted');
   },380);
 });
 document.addEventListener('pointermove',e=>{
   const g=phG;if(!g||e.pointerId!==g.pid)return;
   if(g.mode==='wait'){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>8){clearTimeout(g.timer);phG=null}return}
-  const o=phOwner(phEdit);if(!o)return;
-  if(g.mode==='move'){
-    const el=document.elementFromPoint(e.clientX,e.clientY),over=el&&el.closest('.ph[data-ph]');
-    if(over&&over.dataset.ctx===phEdit.ctx&&over.dataset.ph!==phEdit.id){
-      const i=o.arr.indexOf(phEdit.id),j=o.arr.indexOf(over.dataset.ph);
-      if(i>=0&&j>=0){o.arr.splice(i,1);o.arr.splice(j,0,phEdit.id);phRedraw()}
-    }
-  }else if(g.mode==='size'){
-    const el=phEl(),row=el&&el.parentElement;if(!row)return;
-    // how far the corner is pulled from the photo's top-left (right or down both count), as a share of the row width
-    const r=row.getBoundingClientRect(),b=el.getBoundingClientRect();
-    const frac=Math.max(e.clientX-b.left,e.clientY-b.top)/r.width,sz=frac<.36?1:frac<.72?2:4;
-    if(sz!==phSize(phEdit.id)){S.phSz=S.phSz||{};if(sz===1)delete S.phSz[phEdit.id];else S.phSz[phEdit.id]=sz;
-      if(navigator.vibrate)try{navigator.vibrate(6)}catch(_){}phRedraw()}
-  }
+  const p=phEdit&&S.phPos&&S.phPos[phEdit.id],el=phEl();if(!p||!el||!g.W)return;
+  const dx=(e.clientX-g.x)/g.W,dy=(e.clientY-g.y)/g.W,s=g.s;
+  if(g.mode==='move'){p.x=Math.min(Math.max(0,s.x+dx),1-p.w);p.y=Math.max(0,s.y+dy)}
+  else{const r=s.h/s.w,d=Math.max(dx,dy/r);p.w=Math.min(Math.max(.12,s.w+d),1-s.x);p.h=p.w*r}
+  p.x=+p.x.toFixed(4);p.y=+p.y.toFixed(4);p.w=+p.w.toFixed(4);p.h=+p.h.toFixed(4);
+  el.setAttribute('style',phStyle(p));phBoardFit(el);
 });
 function phUp(e){
   const g=phG;if(!g||(e.pointerId!==g.pid))return;clearTimeout(g.timer);phG=null;
-  if(g.mode==='move'||g.mode==='size'){const el=phEl();if(el)el.classList.remove('lifted');save();suppressClick()}
+  if(g.mode==='move'||g.mode==='size'){const o=phEdit&&phOwner(phEdit);save();if(o)o.done();suppressClick()}
 }
 document.addEventListener('pointerup',phUp);document.addEventListener('pointercancel',phUp);
 document.addEventListener('touchmove',e=>{if(phG&&phG.mode!=='wait')e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.ph'))e.preventDefault()});
-function movePhoto(dir){
-  const p=phOpen;if(!p)return;const o=phOwner(p);if(!o)return;
-  const i=o.arr.indexOf(p.id),j=i+dir;if(i<0||j<0||j>=o.arr.length)return;
-  [o.arr[i],o.arr[j]]=[o.arr[j],o.arr[i]];o.done();renderPhTools();
-}
 function removePhoto(id,ctx,mid){
   if(phEdit&&phEdit.id===id)phEdit=null;
   if(ctx==='task'){const t=cur();if(t){snap();t.photos=(t.photos||[]).filter(x=>x!==id);save();render();toast('写真を消しました',true)}}
@@ -1487,7 +1469,8 @@ async function phGC(){
   try{
     const used=new Set();for(const t of S.tasks)(t.photos||[]).forEach(x=>used.add(x));for(const m of S.memos)(m.photos||[]).forEach(x=>used.add(x));
     const keys=await phTx('readonly',st=>st.getAllKeys());
-    if(S.phSz){let ch=false;for(const k in S.phSz)if(!used.has(k)){delete S.phSz[k];ch=true}if(ch)save()}
+    if(S.phPos){let ch=false;for(const k in S.phPos)if(!used.has(k)){delete S.phPos[k];ch=true}if(ch)save()}
+    if(S.phSz){delete S.phSz;save()}
     const drop=(keys||[]).filter(k=>!used.has(k));
     if(drop.length)await phTx('readwrite',st=>{drop.forEach(k=>st.delete(k))});
   }catch(e){}
@@ -1749,7 +1732,6 @@ document.addEventListener('click',e=>{
   const thb=e.target.closest('[data-theme-id]');if(thb){S.theme=thb.dataset.themeId;save();applyTheme(S.theme);renderThemes();return}
   const sq=e.target.closest('[data-setq]');if(sq){const t=cur();if(t){t.quad=sq.dataset.setq;save();renderDetail();renderMatrix()}return}
   const aq=e.target.closest('[data-addq]');if(aq){addQ=aq.dataset.addq;syncAddQ();if(!$('#sh-add').classList.contains('full'))$('#add-input').focus();return}
-  const pz=e.target.closest('[data-phsz]');if(pz){setPhSize(+pz.dataset.phsz);return}
   const pf=e.target.closest('[data-pfx]');if(pf){S.addPfx=pf.dataset.pfx;save();updHint();render();return}
   const axd=e.target.closest('[data-axd]');if(axd){const k=axd.dataset.axd,n=new Date();
     if(k==='none'){ax.d=null;$('#ax-d').value='';$('#ax-t').value=''}else{ax.d='set';$('#ax-d').value=ymd(k==='today'?n:k==='tomorrow'?addDays(n,1):addDays(n,7))}
@@ -1811,7 +1793,6 @@ document.addEventListener('click',e=>{
       case'memo-photo':return pickPhotos({kind:'memo-new'});
       case'ph-open':return openPhoto(a.dataset.ph,a.dataset.ctx,a.closest('[data-mid]'));
       case'ph-x':{const h=a.closest('[data-mid]');return removePhoto(a.dataset.ph,a.dataset.ctx,h&&h.dataset.mid)}
-      case'ph-move':return movePhoto(+a.dataset.dir);
       case'ph-del':{const p=phOpen;if(!p)return;back();removePhoto(p.id,p.ctx,p.mid);return}
       case'memo-exp':{const m=S.memos.find(x=>x.id===a.closest('[data-mid]').dataset.mid);if(!m)return;
         const k=MEXP_ORDER[(MEXP_ORDER.indexOf(m.exp||'none')+1)%MEXP_ORDER.length];m.exp=k;m.expiresAt=expiryFor(k);save();renderPad();toast(k==='none'?'期限なしにしました':`${MEXP[k]}で消えるようにしました`);return}
