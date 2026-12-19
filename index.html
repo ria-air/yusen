@@ -262,6 +262,20 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 #m-check{transition:box-shadow .15s,transform .15s}
 #m-check.hot{transform:scale(1.02);box-shadow:0 0 0 2px var(--ink)}
 html[data-ink] #m-check.hot{box-shadow:0 0 0 3px #A9D36B}
+/* 時間順 filters */
+.tf{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px -22px 0;padding:0 22px 2px;-webkit-overflow-scrolling:touch}
+.tf::-webkit-scrollbar{display:none}
+.tf+.tf{margin-top:8px}
+.tf button,.tf-pick{flex:0 0 auto;padding:8px 14px;border-radius:var(--rp);background:var(--card);font-size:12.5px;color:var(--mute2);letter-spacing:.04em;white-space:nowrap;position:relative;box-shadow:inset 0 0 0 1px var(--line)}
+.tf button.on,.tf-pick.on{background:var(--acc);color:var(--on-acc);box-shadow:none}
+.tf-pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
+.tf-clear{margin-top:12px;background:var(--bg)}
+html[data-ink] .tf button.tfq-now.on,html[data-ink] .tf button.tfq-plan.on,html[data-ink] .tf button.tfq-share.on,html[data-ink] .tf button.tfq-later.on,html[data-ink] .tf button.tfq-sub.on{color:#F1EADF;background:linear-gradient(rgba(16,18,17,.3),rgba(16,18,17,.5)),var(--tile) center/cover}
+html[data-ink] .tfq-now{--tile:url(ink/art/tile-smoke.jpg)}
+html[data-ink] .tfq-plan{--tile:url(ink/art/tile-ring.jpg)}
+html[data-ink] .tfq-share{--tile:url(ink/art/tile-wave.jpg)}
+html[data-ink] .tfq-later{--tile:url(ink/art/tile-kunai.jpg)}
+html[data-ink] .tfq-sub{--tile:url(ink/art/tile-smoke2.jpg)}
 /* ===== ink presets (artwork from the user's design sheet) ===== */
 html[data-theme="ink"]{
   --bg:#F1EADF;--card:rgba(250,247,240,.95);--sheet:#F8F4EC;--ink:#1A1A1A;
@@ -402,6 +416,8 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
   <section class="view" id="v-time">
     <div class="date" id="t-date"></div>
     <h1>時間順</h1>
+    <div class="tf" id="tf-q"></div>
+    <div class="tf" id="tf-d"></div>
     <div id="t-list"></div>
     <div class="hint-s">右にスワイプで完了 ／ 左にスワイプで明日へ<br>長押しで削除</div>
   </section>
@@ -728,19 +744,51 @@ function group(label,list,cls){
   if(!list.length)return'';
   return`<div class="glabel"><span>${label}</span><span>${list.length}</span></div><div class="box ${cls||''}">${list.map(t=>row(t)).join('')}</div>`;
 }
+/* filters for 時間順: placements (multi-select) + one date range */
+const TFD=[['all','すべて'],['over','期限切れ'],['today','今日'],['tom','明日'],['week','今週'],['none','期限なし']];
+function tf(){S.tf=S.tf||{q:[],d:'all',date:''};return S.tf}
+function tfActive(){const f=tf();return f.q.length>0||f.d!=='all'}
+function passDate(t,f,T,TM,W){
+  const k=t.due?t.due.slice(0,10):null;
+  switch(f.d){
+    case'over':return!!k&&k<T;
+    case'today':return k===T;
+    case'tom':return k===TM;
+    case'week':return!!k&&k>=T&&k<=W;
+    case'none':return!k;
+    case'pick':return!!f.date&&k===f.date;
+    default:return true;
+  }
+}
+function renderTF(){
+  const f=tf();
+  $('#tf-q').innerHTML=`<button class="${f.q.length?'':'on'}" data-tfq="all">すべて</button>`+
+    ORDER_ALL.map(q=>`<button class="tfq-${q}${f.q.includes(q)?' on':''}" data-tfq="${q}">${esc(qName(q,true))}</button>`).join('');
+  const picked=f.d==='pick'&&f.date?md(new Date(f.date+'T00:00')):'日付を選ぶ';
+  $('#tf-d').innerHTML=TFD.map(([k,l])=>`<button class="${f.d===k?'on':''}" data-tfd="${k}">${l}</button>`).join('')+
+    `<label class="tf-pick${f.d==='pick'?' on':''}">${picked}<input type="date" id="tf-date" value="${esc(f.date||'')}" aria-label="日付を選ぶ"></label>`;
+}
 function renderTime(){
   const now=new Date(),T=ymd(now),TM=ymd(addDays(now,1)),W=ymd(addDays(now,6));
   $('#t-date').textContent=dateLabel(now);
-  const L=open(),g={over:[],today:[],tom:[],week:[],later:[],none:[]};
+  renderTF();
+  const f=tf(),byQ=t=>!f.q.length||f.q.includes(t.quad);
+  const L=open().filter(t=>byQ(t)&&passDate(t,f,T,TM,W)),g={over:[],today:[],tom:[],week:[],later:[],none:[]};
   for(const t of L){
     if(!t.due){g.none.push(t);continue}
     const k=t.due.slice(0,10);
     if(k<T)g.over.push(t);else if(k===T)g.today.push(t);else if(k===TM)g.tom.push(t);else if(k<=W)g.week.push(t);else g.later.push(t);
   }
-  const done=S.tasks.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T);
+  const done=S.tasks.filter(t=>t.done&&t.doneAt&&ymd(new Date(t.doneAt))===T&&byQ(t)&&f.d==='all');
   const html=group('期限切れ',g.over)+group('今日',g.today)+group('明日',g.tom)+group('今週',g.week)+group('それ以降',g.later)+group('期限なし',g.none)+group('今日完了',done,'donebox');
-  $('#t-list').innerHTML=html||'<div class="glabel"></div><div class="blank">タスクはありません。<br>右下の ＋ から追加できます。</div>';
+  $('#t-list').innerHTML=html||(tfActive()
+    ?'<div class="glabel"></div><div class="blank">条件に合うタスクはありません。<br><button class="pill-btn tf-clear" data-act="tf-clear">フィルターを解除</button></div>'
+    :'<div class="glabel"></div><div class="blank">タスクはありません。<br>右下の ＋ から追加できます。</div>');
 }
+document.addEventListener('change',e=>{
+  if(e.target.id!=='tf-date')return;
+  const f=tf();f.date=e.target.value;f.d=f.date?'pick':'all';save();renderTime();
+});
 const CHECK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 let selMode=false;const picked=new Set();
 function renderSelect(){
@@ -1056,6 +1104,11 @@ document.addEventListener('click',e=>{
   if(suppress){e.preventDefault();e.stopPropagation();return}
   const tab=e.target.closest('[data-view]');if(tab){setView(tab.dataset.view);return}
   const pk=e.target.closest('[data-pick]');if(pk){const id=pk.dataset.pick;if(picked.has(id))picked.delete(id);else{if(picked.size>=30){toast('一度に送れるのは30件までです');return}picked.add(id)}renderSelect();return}
+  const tq=e.target.closest('[data-tfq]');if(tq){const f=tf(),k=tq.dataset.tfq;
+    if(k==='all')f.q=[];else f.q=f.q.includes(k)?f.q.filter(x=>x!==k):[...f.q,k];
+    if(f.q.length===ORDER_ALL.length)f.q=[];save();renderTime();return}
+  const td=e.target.closest('[data-tfd]');if(td){const f=tf();f.d=td.dataset.tfd;save();renderTime();return}
+  if(e.target.closest('[data-act="tf-clear"]')){S.tf={q:[],d:'all',date:''};save();renderTime();return}
   const mx=e.target.closest('[data-mexp]');if(mx){S.memoExp=mx.dataset.mexp;save();renderPad();$('#mm-in').focus();return}
   const thb=e.target.closest('[data-theme-id]');if(thb){S.theme=thb.dataset.themeId;save();applyTheme(S.theme);renderThemes();return}
   const sq=e.target.closest('[data-setq]');if(sq){const t=cur();if(t){t.quad=sq.dataset.setq;save();renderDetail();renderMatrix()}return}
