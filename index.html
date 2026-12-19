@@ -52,7 +52,7 @@ html[data-theme="serif"]{
   --font:"Noto Serif JP","Hiragino Mincho ProN",serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{color-scheme:var(--scheme)}
-html,body{margin:0;background:var(--bg);color:var(--ink);transition:background .3s}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font-family:var(--font);font-size:15px;overscroll-behavior-y:none;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea{font:inherit;color:inherit}
@@ -264,9 +264,9 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 html[data-ink] #m-check.hot{box-shadow:0 0 0 3px #A9D36B}
 /* ===== ink presets (artwork from the user's design sheet) ===== */
 html[data-theme="ink"]{
-  --bg:#F1EADF;--card:rgba(250,247,240,.86);--sheet:#F8F4EC;--ink:#1A1A1A;
+  --bg:#F1EADF;--card:rgba(250,247,240,.95);--sheet:#F8F4EC;--ink:#1A1A1A;
   --acc:#1A1A1A;--acc2:#2F3A3C;--on-acc:#F1EADF;--acc-mute:#A9B5AC;
-  --soft:rgba(228,221,207,.86);--soft2:#E2DACB;--mute:#8C877C;--mute2:#5E5A52;--line:rgba(0,0,0,.07);--line2:#D3CAB9;--faint:#BFB6A6;
+  --soft:rgba(228,221,207,.95);--soft2:#E2DACB;--mute:#8C877C;--mute2:#5E5A52;--line:rgba(0,0,0,.07);--line2:#D3CAB9;--faint:#BFB6A6;
   --danger:#8B3F45;--r:20px;--r2:14px;--r3:18px;--ring:#3E6B4F;--seg:linear-gradient(90deg,#1A1A1A,#3E6B4F 70%,#A9D36B);
   --qb-veil:rgba(250,247,240,.8);--card-shadow:0 6px 22px rgba(70,60,40,.1),inset 0 0 0 1px rgba(255,255,255,.6);
   --page-art:url(ink/art/smoke-trail.png) right -70px top 0/84% auto no-repeat,url(ink/art/emblem.png) right -30px bottom 84px/200px auto no-repeat}
@@ -278,12 +278,12 @@ html[data-ink] .q.later,html[data-ink] [data-setq="later"],html[data-ink] [data-
 html[data-ink] [data-setq="sub"],html[data-ink] [data-addq="sub"],html[data-ink] .qi-sub{--tile:url(ink/art/tile-smoke2.jpg)}
 /* page backgrounds */
 html[data-ink] body{background:transparent}
-html[data-ink] body::before{content:"";position:fixed;inset:0;background:var(--page-art),var(--bg);z-index:-1;pointer-events:none}
+html[data-ink] body::before{content:"";position:fixed;inset:0;background:var(--page-art),var(--bg);z-index:-1;pointer-events:none;transform:translateZ(0);will-change:transform;backface-visibility:hidden}
 html[data-ink] .page{background:var(--page-art),var(--bg)}
 html[data-ink] .sheet{background:var(--sheet)}
 /* matrix: art cards */
 html[data-ink] .q{color:#F1EADF;background:linear-gradient(180deg,rgba(16,18,17,.05) 0%,rgba(16,18,17,.45) 42%,rgba(16,18,17,.93) 100%),var(--tile) center/cover;box-shadow:0 10px 26px rgba(20,18,14,.22),inset 0 0 0 1px rgba(241,234,223,.12)}
-html[data-ink] .q .tag{background:rgba(16,18,17,.62);color:#F1EADF;box-shadow:inset 0 0 0 1px rgba(241,234,223,.22);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+html[data-ink] .q .tag{background:rgba(16,18,17,.62);color:#F1EADF;box-shadow:inset 0 0 0 1px rgba(241,234,223,.22)}
 html[data-ink] .q .cnt{font-weight:400;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 html[data-ink] .q .axis{color:rgba(241,234,223,.72);text-shadow:0 1px 4px rgba(0,0,0,.7)}
 html[data-ink] .q .t-sub,html[data-ink] .q .more,html[data-ink] .q .empty{color:rgba(241,234,223,.62)}
@@ -296,8 +296,8 @@ html[data-ink] .head h1::after{content:"";display:block;width:190px;height:22px;
 html[data-ink] .ring{border-radius:50%;background:var(--card);box-shadow:var(--card-shadow)}
 html[data-ink] #ring-fg{stroke:var(--ring)}
 html[data-ink] .legend{position:relative;z-index:1}
-html[data-ink] .legend span{background:var(--card);padding:4px 9px;border-radius:var(--rp);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-html[data-ink] .theme-btn,html[data-ink] .circ,html[data-ink] .tabs,html[data-ink] .notice,html[data-ink] .box,html[data-ink] .scard,html[data-ink] .blank,html[data-ink] .sendall,html[data-ink] .card,html[data-ink] .fc{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--card-shadow)}
+html[data-ink] .legend span{background:var(--card);padding:4px 9px;border-radius:var(--rp)}
+html[data-ink] .theme-btn,html[data-ink] .circ,html[data-ink] .tabs,html[data-ink] .notice,html[data-ink] .box,html[data-ink] .scard,html[data-ink] .blank,html[data-ink] .sendall,html[data-ink] .card,html[data-ink] .fc{box-shadow:var(--card-shadow)}
 html[data-ink] .notice{background:var(--soft)}
 /* tabs / fab use the art */
 html[data-ink] .tabs button.on,html[data-ink] .fab,html[data-ink] .send{background:linear-gradient(rgba(16,18,17,.35),rgba(16,18,17,.55)),url(ink/art/tile-smoke.jpg) center/cover;color:#F1EADF;box-shadow:inset 0 0 0 1px rgba(169,211,107,.35)}
@@ -1217,8 +1217,16 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkNotify();render()}});
 
 /* ---------- keyboard-aware sheets ---------- */
+// Only track the keyboard while a sheet is open, and only write --kb when it changes:
+// writing a root custom property on every scroll restyles the whole page and flickers on phones.
 if(window.visualViewport){
-  const f=()=>{const off=Math.max(0,window.innerHeight-visualViewport.height-visualViewport.offsetTop);document.documentElement.style.setProperty('--kb',off+'px')};
+  let lastKb=-1;
+  const f=()=>{
+    const top=layers[layers.length-1];
+    const off=top&&top.classList.contains('sheet')?Math.round(Math.max(0,window.innerHeight-visualViewport.height-visualViewport.offsetTop)):0;
+    if(off===lastKb)return;lastKb=off;
+    document.documentElement.style.setProperty('--kb',off+'px');
+  };
   visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f);
 }
 
