@@ -86,7 +86,13 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .cam:active{background:var(--bg)}
 .mm-in-row{display:flex;align-items:flex-start;gap:6px}
 .mm-in-row #mm-in{flex:1}
-.memo{cursor:pointer}
+.memo{cursor:pointer;display:flex;gap:10px;align-items:flex-start;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .15s,box-shadow .15s}
+.memo.lifted{transform:scale(1.02);box-shadow:0 10px 24px rgba(0,0,0,.18);background:var(--card);border-radius:12px;position:relative;z-index:5}
+.memo-cb{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--mute);flex-shrink:0;margin-top:6px;position:relative}
+.memo-cb::after{content:"";position:absolute;inset:-10px}
+.memo-body{flex:1;min-width:0}
+.me-text{display:block;width:100%;border:0;background:var(--bg);border-radius:var(--r2);padding:12px 14px;font-size:15px;line-height:1.7;resize:none;outline:none;margin-top:10px;min-height:96px}
+#me-ph-add[hidden]{display:none}
 .memo .ph-row{grid-template-columns:repeat(4,minmax(0,1fr))}
 .t-ph{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:3px;opacity:.7}
 .viewer{position:fixed;inset:0;background:rgba(10,10,10,.97);display:none;flex-direction:column;z-index:50}
@@ -97,9 +103,16 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .viewer-bar button[hidden]{display:none}
 .ph-row{grid-auto-flow:row dense}
 /* free-layout photo board */
-.ph-wrap{container-type:inline-size;margin-top:10px}
-.ph-board{position:relative;width:100%;min-height:40px}
-.ph-board .ph{position:absolute;aspect-ratio:auto}
+/* photos placed freely, text wrapping around them */
+.flow-wrap{container-type:inline-size}
+.flow{display:flow-root;position:relative}
+.flow-f{position:relative}
+.flow-l{float:left}
+.flow-r{float:right}
+.flow .ph{position:absolute;aspect-ratio:auto}
+.flow-t{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.8;min-height:1.8em}
+.flow-t .ph-ph{color:var(--faint)}
+#d-memo[hidden]{display:none}
 .ph-add.ph-add-line{aspect-ratio:auto;flex-direction:row;width:100%;padding:12px 0;margin-top:10px}
 .ph-x{width:24px;height:24px;line-height:24px}
 .ph-x::after{content:"";position:absolute;inset:-8px}
@@ -127,6 +140,8 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .add-prev span{font-size:11px;color:var(--mute);letter-spacing:.1em;margin-right:8px}
 .add-prev[hidden]{display:none}
 .t-pfx{font-weight:500;margin-right:1px;letter-spacing:.01em}
+#d-pfx-row{margin:12px 0 0;justify-content:flex-start}
+#d-pfx-row[hidden]{display:none}
 .pfx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-6px 0 12px;font-size:11.5px;color:var(--mute);letter-spacing:.06em}
 .pfx{display:grid;grid-template-columns:repeat(4,auto);gap:2px;background:var(--bg);border-radius:var(--rp);padding:3px}
 .pfx button{padding:6px 11px;border-radius:var(--rp);font-size:11.5px;color:var(--mute2);white-space:nowrap}
@@ -585,6 +600,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
       </div>
       <h2 id="d-title" contenteditable="true" spellcheck="false" enterkeyhint="done"></h2>
       <div class="d-meta" id="d-meta"></div>
+      <div class="pfx-row" id="d-pfx-row"><span>名前の先頭に</span><div class="pfx" id="d-pfx"><button data-dpfx="none">なし</button><button data-dpfx="wd">曜日</button><button data-dpfx="date">日付</button><button data-dpfx="both">両方</button></div></div>
       <div class="lbl">置き場所</div>
       <div class="d-grid">
         <button class="qb" data-setq="now" style="grid-column:1;grid-row:1">今すぐ</button>
@@ -602,12 +618,10 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
         <input class="sub-in" id="d-sub-in" placeholder="＋ サブタスクを追加" enterkeyhint="done" autocomplete="off">
       </div>
       <div class="card">
-        <div class="lbl" style="margin:0 0 6px">メモ</div>
-        <textarea id="d-memo" rows="2" placeholder="メモを書く"></textarea>
-      </div>
-      <div class="card">
-        <div class="card-h"><span>写真</span><span class="mute" id="d-ph-c"></span></div>
+        <div class="card-h" style="margin-bottom:8px"><span>メモと写真</span><span class="mute" id="d-ph-c"></span></div>
         <div id="d-ph"></div>
+        <textarea id="d-memo" rows="2" placeholder="メモを書く" hidden></textarea>
+        <div id="d-ph-add"></div>
       </div>
       <button class="del" data-act="delete">このタスクを削除</button>
     </div>
@@ -656,6 +670,19 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
         <div class="ph-row" id="ax-ph" style="display:grid"></div>
       </div>
     </form>
+  </div>
+
+  <!-- memo edit sheet -->
+  <div class="sheet" id="sh-memo">
+    <div class="grab"></div>
+    <div class="sh-t">メモを編集</div>
+    <div id="me-flow"></div>
+    <textarea id="me-text" class="me-text" rows="3" placeholder="メモを書く"></textarea>
+    <button class="ph-add ph-add-line" data-act="me-photo" id="me-ph-add">＋ 写真を追加</button>
+    <div class="sh-t s">消える時期</div>
+    <div class="chips" id="me-exp"><button data-meexp="today">今日中</button><button data-meexp="3d">3日</button><button data-meexp="7d">1週間</button><button data-meexp="none">無期限</button></div>
+    <button class="big" data-act="back">閉じる</button>
+    <button class="big act-2" data-act="me-del">このメモを消す</button>
   </div>
 
   <!-- confirm sheet -->
@@ -773,7 +800,7 @@ html[data-ink] #toast{background:linear-gradient(rgba(16,18,17,.55),rgba(16,18,1
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-23';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.19-25';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -817,6 +844,11 @@ if(!DEMO&&!S.pfxInName){
     for(const p of [`${m}(${w}) `,`${m} `,`${w}曜 `])if(t.title.startsWith(p)&&t.title.length>p.length){t.title=t.title.slice(p.length);break}
   }
   S.pfxInName=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+// One-time: the date/weekday prefix became a per-task choice; keep each existing task looking as it does now.
+if(!DEMO&&!S.pfxPerTask){
+  for(const t of S.tasks||[])if(t.due&&!t.pfx&&S.addPfx&&S.addPfx!=='none')t.pfx=S.addPfx;
+  S.pfxPerTask=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 }
 function load(){
   if(DEMO)return demoData();
@@ -1033,7 +1065,9 @@ function renderPad(){
   $('#mc-c').textContent=subs.length?String(subs.length):'';
   $('#mc-list').innerHTML=subs.length?`<div class="box">${subs.map(t=>row(t)).join('')}</div>`:'';
   $('#mm-c').textContent=S.memos.length?String(S.memos.length):'';
-  $('#mm-list').innerHTML=S.memos.map(m=>`<div class="memo" data-mid="${m.id}" data-act="memo-tap">${m.text?`<div class="memo-t">${esc(m.text)}</div>`:''}${phBoard(m.photos,'memo')}<div class="memo-m"><button class="memo-exp" data-act="memo-exp">${expiryLabel(m)}</button><span class="mute small">タップで消す</span></div></div>`).join('');
+  // ○ = done (asks, then deletes) · tap the memo = edit · long-press = drag to reorder
+  $('#mm-list').innerHTML=S.memos.map(m=>`<div class="memo${memoDrag&&memoDrag.id===m.id&&memoDrag.on?' lifted':''}" data-mid="${m.id}"><button class="memo-cb" data-act="memo-done" aria-label="済んだので消す"></button><div class="memo-body" data-act="memo-open">${phFlow(m.photos,'memo',`<div class="flow-t">${m.text?esc(m.text):'<span class="ph-ph">写真のメモ</span>'}</div>`)}<div class="memo-m"><button class="memo-exp" data-act="memo-exp">${expiryLabel(m)}</button></div></div></div>`).join('');
+  if(isOpen('sh-memo'))renderMemoSheet();
   $$('#mm-exp button').forEach(b=>b.classList.toggle('on',b.dataset.mexp===(S.memoExp||'none')));
   $('#mm-ph').innerHTML=phThumbs(memoPh,'memo-new',true);
   updMemoRow();phHydrate();
@@ -1050,6 +1084,52 @@ function addMemo(){
 }
 $('#mm-in').addEventListener('input',e=>{autoH(e.target);updMemoRow()});
 $('#mm-in').addEventListener('focus',updMemoRow);
+/* edit a memo in its own sheet */
+var memoOpenId=null,memoDrag=null;
+function openMemo(id){if(!S.memos.find(x=>x.id===id))return;memoOpenId=id;renderMemoSheet();openLayer($('#sh-memo'));const ta=$('#me-text');autoH(ta)}
+function renderMemoSheet(){
+  const m=S.memos.find(x=>x.id===memoOpenId);if(!m)return;
+  const fl=$('#me-flow');fl.dataset.mid=m.id;fl.innerHTML=phFlow(m.photos,'memo','');
+  const ta=$('#me-text');if(document.activeElement!==ta){ta.value=m.text||'';autoH(ta)}
+  $$('#me-exp button').forEach(b=>b.classList.toggle('on',b.dataset.meexp===(m.exp||'none')));
+  $('#me-ph-add').hidden=(m.photos||[]).length>=PH_MAX;
+  phHydrate();
+}
+$('#me-text').addEventListener('input',e=>{const m=S.memos.find(x=>x.id===memoOpenId);if(!m)return;m.text=e.target.value.slice(0,2000);autoH(e.target);save();renderPad()});
+// a memo left with neither words nor photos is removed when its sheet closes
+function memoSheetClosed(){
+  const m=S.memos.find(x=>x.id===memoOpenId);memoOpenId=null;
+  if(m&&!(m.text||'').trim()&&!(m.photos||[]).length){S.memos=S.memos.filter(x=>x!==m);save()}
+  renderPad();
+}
+function askDeleteMemo(id,fromSheet){
+  const m=S.memos.find(x=>x.id===id);if(!m)return;
+  const prev=(m.text||'').replace(/\s+/g,' ').slice(0,40)||'写真のメモ';
+  confirmAsk('このメモを消しますか？','「'+prev+'」','消す',()=>{snap();S.memos=S.memos.filter(x=>x.id!==id);save();renderPad();toast('メモを消しました',true);if(fromSheet)setTimeout(back,60)});
+}
+/* long-press a memo (not its photos) and drag it up or down to reorder */
+(function(){
+  let g=null;
+  document.addEventListener('pointerdown',e=>{
+    const el=e.target.closest('#mm-list .memo');if(!el||e.button>0||e.target.closest('.ph,.memo-cb,.memo-exp'))return;
+    g={el,id:el.dataset.mid,x:e.clientX,y:e.clientY,pid:e.pointerId};
+    g.timer=setTimeout(()=>{if(!g)return;if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}memoDrag={id:g.id,on:true};renderPad()},420);
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!g||e.pointerId!==g.pid)return;
+    if(!memoDrag){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>8){clearTimeout(g.timer);g=null}return}
+    const over=document.elementFromPoint(e.clientX,e.clientY),o=over&&over.closest('#mm-list .memo');
+    if(!o||o.dataset.mid===memoDrag.id)return;
+    const i=S.memos.findIndex(x=>x.id===memoDrag.id),j=S.memos.findIndex(x=>x.id===o.dataset.mid);if(i<0||j<0)return;
+    const [m]=S.memos.splice(i,1);S.memos.splice(j,0,m);renderPad();
+  });
+  const up=e=>{
+    if(!g||e.pointerId!==g.pid)return;clearTimeout(g.timer);g=null;
+    if(memoDrag){memoDrag=null;const base=Date.now();S.memos.forEach((m,i)=>{m.ord=base-i});save();renderPad();suppressClick()}
+  };
+  document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+  document.addEventListener('touchmove',e=>{if(memoDrag)e.preventDefault()},{passive:false});
+})();
 function row(t,doneStyle){
   return`<div class="sw" data-id="${t.id}"><div class="sw-bg"><span class="l">完了</span><span class="r">明日へ</span></div>
     <div class="sw-fg"><button class="cb${t.done?' on':''}" data-act="${t.done?'undone':'done'}" aria-label="完了"></button>
@@ -1187,6 +1267,7 @@ function renderDetail(){
   if(t.repeat)meta.push('↻ '+REP[t.repeat]);
   if(t.to)meta.push(t.to+'さんと共有中');if(t.from)meta.push(t.from+'さんから');
   $('#d-meta').textContent=meta.join(' · ');
+  $('#d-pfx-row').hidden=!t.due;$$('#d-pfx button').forEach(b=>b.classList.toggle('on',b.dataset.dpfx===(t.pfx||'none')));
   $$('#p-detail [data-setq]').forEach(b=>b.classList.toggle('on',b.dataset.setq===t.quad));
   if(t.due){const d=parseDue(t.due);$('#d-due').textContent=md(d)+(hasTime(t.due)?' '+hm(d):'')}else $('#d-due').textContent='なし';
   $('#d-due-l').textContent='期限'+(t.repeat?' · '+REP[t.repeat]:'');
@@ -1196,9 +1277,13 @@ function renderDetail(){
   $('#d-seg').innerHTML=t.subtasks.map(s=>`<i class="${s.done?'on':''}"></i>`).join('');
   $('#d-seg').style.display=n?'':'none';
   $('#d-subs').innerHTML=t.subtasks.map(s=>`<div class="st${s.done?' done':''}" data-sid="${s.id}"><button class="sdot" data-act="sub" aria-label="完了"></button><span class="stt">${esc(s.title)}</span><button class="sdel" data-act="subdel" aria-label="削除">×</button></div>`).join('');
+  // memo text wraps around the photos; tapping the text switches to the input box until it loses focus
   const m=$('#d-memo');if(document.activeElement!==m){m.value=t.memo;autoH(m)}
-  const ph=t.photos||[];$('#d-ph-c').textContent=ph.length?String(ph.length):'';
-  $('#d-ph').innerHTML=phBoard(ph,'task')+(ph.length<PH_MAX?`<button class="ph-add ph-add-line" data-act="task-photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>追加</button>`:'');
+  m.hidden=!dMemoEdit;
+  const ph=t.photos||[];$('#d-ph-c').textContent=ph.length?`写真 ${ph.length}`:'';
+  const txt=dMemoEdit?'':`<div class="flow-t" data-act="memo-edit">${t.memo?esc(t.memo):'<span class="ph-ph">タップしてメモを書く</span>'}</div>`;
+  $('#d-ph').innerHTML=phFlow(ph,'task',txt);
+  $('#d-ph-add').innerHTML=(ph.length<PH_MAX?`<button class="ph-add ph-add-line" data-act="task-photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>追加</button>`:'');
   phHydrate();
   const b=$('#d-done');b.textContent=t.done?'未完了に戻す':'完了にする';b.classList.toggle('ghostbtn',t.done);
 }
@@ -1217,6 +1302,7 @@ function closeTop(){
   if(document.activeElement&&el.contains(document.activeElement))document.activeElement.blur();
   if(el.id==='p-detail')curId=null;
   if(el.id!=='ph-view')phEdit=null;
+  if(el.id==='sh-memo')memoSheetClosed();
   updScrim();render();
 }
 function updScrim(){
@@ -1256,7 +1342,7 @@ function complete(id){
   let msg='完了しました';
   if(t.repeat&&t.due){
     const nd=nextDue(t.due,t.repeat),delta=parseDue(nd)-parseDue(t.due);
-    const c=mk({title:t.title,quad:t.quad,due:nd,repeat:t.repeat,tags:[...t.tags],memo:t.memo,to:t.to,from:t.from,
+    const c=mk({title:t.title,quad:t.quad,due:nd,repeat:t.repeat,tags:[...t.tags],memo:t.memo,to:t.to,from:t.from,pfx:t.pfx||null,
       subtasks:t.subtasks.map(s=>sub(s.title)),notifyAt:t.notifyAt?local(new Date(new Date(t.notifyAt).getTime()+delta)):null});
     S.tasks.push(c);t.repeat=null;msg='完了 · 次回 '+fmtDue(c);
   }
@@ -1353,16 +1439,44 @@ function phShrink(file){return new Promise((res,rej)=>{
 function phThumbs(ids,ctx,removable){
   return (ids||[]).map(id=>`<button type="button" class="ph" data-act="ph-open" data-ph="${id}" data-ctx="${ctx}"><img data-phid="${id}" alt="" draggable="false">${removable?`<span class="ph-x" data-act="ph-x" data-ph="${id}" data-ctx="${ctx}">×</span>`:''}</button>`).join('');
 }
-/* Free layout (like a picture set to "square" in Word): each photo keeps its own spot and size.
-   x, y, w, h are shares of the board's width, so the layout scales with the screen. */
-const PH_DEF=.235,PH_STEP=.255;
+/* Free layout with text wrap (like a picture set to "square" in Word): each photo keeps its own spot and size,
+   and the memo text flows around it. x, y, w, h are shares of the width, so the layout scales with the screen.
+   Photos whose centre is in the left half sit in one left float, the rest in one right float; each float's
+   shape-outside is a staircase that hugs the photos, so text runs beside them and closes up where there is none. */
+const PH_DEF=.235,PH_STEP=.255,PH_GAP=.025;
 function phPos(id,i){const p=S.phPos&&S.phPos[id];return p?p:{x:(i%4)*PH_STEP,y:Math.floor(i/4)*PH_STEP,w:PH_DEF,h:PH_DEF,z:0}}
-function phStyle(p){return`left:${(p.x*100).toFixed(3)}%;top:calc(${p.y.toFixed(4)} * 100cqw);width:${(p.w*100).toFixed(3)}%;height:calc(${p.h.toFixed(4)} * 100cqw);z-index:${(p.z||0)+1}`}
-const phBoardH=L=>`calc(${Math.max(...L.map(p=>p.y+p.h)).toFixed(4)} * 100cqw + 4px)`;
-function phBoard(ids,ctx){
-  if(!ids||!ids.length)return'';
-  const L=ids.map(phPos),ed=id=>phEdit&&phEdit.id===id&&phEdit.ctx===ctx;
-  return`<div class="ph-wrap"><div class="ph-board" data-ctx="${ctx}" style="height:${phBoardH(L)}">${ids.map((id,i)=>`<button type="button" class="ph${ed(id)?' editing':''}" data-act="ph-open" data-ph="${id}" data-ctx="${ctx}" style="${phStyle(L[i])}"><img data-phid="${id}" alt="" draggable="false"><span class="ph-x" data-act="ph-x" data-ph="${id}" data-ctx="${ctx}">×</span>${ed(id)?`<span class="ph-rs" aria-label="大きさを変える"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 10v10H10M20 20L9 9"/></svg></span>`:''}</button>`).join('')}</div></div>${ids.some(ed)?'<div class="ph-hint">指でつかんで好きな位置へ ・ 右下の丸で好きな大きさに ・ ほかをタップで終了</div>':''}`;
+const cq=v=>`calc(${(+v).toFixed(4)} * 100cqw)`;
+function phFlowInner(ids,ctx,textHTML){
+  ids=ids||[];
+  const L=ids.map((id,i)=>Object.assign({id},phPos(id,i)));
+  let left=L.filter(p=>p.x+p.w/2<.5),right=L.filter(p=>p.x+p.w/2>=.5);
+  let WL=left.length?Math.min(1,Math.max(...left.map(p=>p.x+p.w))+PH_GAP):0;
+  let WR=right.length?Math.min(1,1-Math.min(...right.map(p=>p.x))+PH_GAP):0;
+  if(WL+WR>1){left=L;right=[];WL=Math.min(1,Math.max(...L.map(p=>p.x+p.w))+PH_GAP);WR=0}
+  const ed=id=>phEdit&&phEdit.id===id&&phEdit.ctx===ctx;
+  const lifted=id=>ed(id)&&phG&&phG.mode==='move';
+  const btn=(p,off)=>`<button type="button" class="ph${ed(p.id)?' editing':''}${lifted(p.id)?' lifted':''}" data-act="ph-open" data-ph="${p.id}" data-ctx="${ctx}" style="left:${cq(p.x-off)};top:${cq(p.y)};width:${cq(p.w)};height:${cq(p.h)};z-index:${(p.z||0)+1}"><img data-phid="${p.id}" alt="" draggable="false"><span class="ph-x" data-act="ph-x" data-ph="${p.id}" data-ctx="${ctx}">×</span>${ed(p.id)?`<span class="ph-rs" aria-label="大きさを変える"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 10v10H10M20 20L9 9"/></svg></span>`:''}</button>`;
+  const float=(side,list,Wf)=>{
+    if(!list.length)return'';
+    const H=Math.max(...list.map(p=>p.y+p.h))+PH_GAP*.6,off=side==='l'?0:1-Wf;
+    const ys=[...new Set([0,H,...list.flatMap(p=>[p.y,p.y+p.h])])].sort((a,b)=>a-b);
+    const pts=[];const P=(x,y)=>pts.push(`${(x/Wf*100).toFixed(2)}% ${(y/H*100).toFixed(2)}%`);
+    if(side==='l')P(0,0);else P(Wf,0);
+    for(let k=0;k<ys.length-1;k++){
+      const a=ys[k],b=ys[k+1],m=(a+b)/2,cov=list.filter(p=>p.y-PH_GAP*.4<=m&&p.y+p.h+PH_GAP*.4>=m);
+      const e=side==='l'?(cov.length?Math.min(Wf,Math.max(...cov.map(p=>p.x+p.w))+PH_GAP):0)
+                       :(cov.length?Math.max(0,Math.min(...cov.map(p=>p.x))-off-PH_GAP):Wf);
+      P(e,a);P(e,b);
+    }
+    if(side==='l')P(0,H);else P(Wf,H);
+    return`<div class="flow-f flow-${side}" style="width:${cq(Wf)};height:${cq(H)};shape-outside:polygon(${pts.join(',')})">${list.map(p=>btn(p,off)).join('')}</div>`;
+  };
+  return float('l',left,WL)+float('r',right,WR)+(textHTML||'');
+}
+function phFlow(ids,ctx,textHTML){
+  const has=ids&&ids.length,ed=has&&ids.some(id=>phEdit&&phEdit.id===id&&phEdit.ctx===ctx);
+  if(!has&&!textHTML)return'';
+  return`<div class="flow-wrap"><div class="flow" data-ctx="${ctx}">${phFlowInner(ids,ctx,textHTML)}</div></div>${ed?'<div class="ph-hint">指でつかんで好きな位置へ ・ 右下の丸で好きな大きさに ・ ほかをタップで終了</div>':''}`;
 }
 function phHydrate(){
   $$('img[data-phid]:not([src])').forEach(async img=>{
@@ -1387,12 +1501,14 @@ $('#ph-file').addEventListener('change',async e=>{
   if(!n){toast('写真を読み込めませんでした');return}
   if(phTarget.kind==='task'){const t=get(phTarget.id);if(t)t.photos=list;save();render()}
   else if(phTarget.kind==='memo-new')renderPad();
+  else if(phTarget.kind==='memo'){save();renderPad()}
   else{renderAxPh();updHint()}
 });
 // the live list a target's photos are kept in
 function phList(tg){
   if(tg.kind==='task'){const t=get(tg.id);return t?[...(t.photos||[])]:null}
   if(tg.kind==='memo-new')return memoPh;
+  if(tg.kind==='memo'){const m=S.memos.find(x=>x.id===tg.id);if(!m)return null;m.photos=m.photos||[];return m.photos}
   if(tg.kind==='add')return ax.photos;
   return null;
 }
@@ -1412,43 +1528,53 @@ function phOwner(p){
   if(p.ctx==='add')return{arr:ax.photos,done:renderAxPh};
   return null;
 }
-/* long-press a photo on its board: it lifts and follows the finger anywhere; the corner dot resizes it freely */
+/* long-press a photo: it lifts and follows the finger anywhere; the corner dot resizes it freely; text re-flows live */
 var phEdit=null,phG=null;
-function phEl(){return phEdit&&$$(`.ph-board .ph[data-ph="${phEdit.id}"]`).find(e=>e.dataset.ctx===phEdit.ctx)}
+// the copy being worked on (a memo can show both in the list and in its edit sheet: take the one on top)
+function phEl(){
+  if(!phEdit)return null;
+  const all=$$(`.flow .ph[data-ph="${phEdit.id}"]`).filter(e=>e.dataset.ctx===phEdit.ctx);
+  const inSheet=all.filter(e=>e.closest('.sheet.open'));return(inSheet.length?inSheet:all).pop()||null;
+}
 function phEndEdit(){if(!phEdit)return;const p=phEdit;phEdit=null;const o=phOwner(p);if(o)o.done()}
-function phBoardFit(el){const b=el.closest('.ph-board');if(!b)return;const L=[...b.querySelectorAll('.ph')].map(x=>S.phPos[x.dataset.ph]).filter(Boolean);if(L.length)b.style.height=phBoardH(L)}
+// redraw just the flow the photo is in (keeps its text), without rebuilding the whole screen
+function phFlowRefresh(){
+  const el=phEl(),f=el&&el.closest('.flow'),o=phEdit&&phOwner(phEdit);if(!f||!o)return;
+  const t=f.querySelector('.flow-t');f.innerHTML=phFlowInner(o.arr,phEdit.ctx,t?t.outerHTML:'');phHydrate();
+}
 document.addEventListener('pointerdown',e=>{
   if(e.button>0)return;
   const rs=e.target.closest('.ph-rs');
   if(rs&&phEdit){e.preventDefault();const el=phEl(),p=S.phPos&&S.phPos[phEdit.id];if(!el||!p)return;
-    phG={mode:'size',pid:e.pointerId,x:e.clientX,y:e.clientY,s:{...p},W:el.closest('.ph-board').getBoundingClientRect().width};return}
-  const ph=e.target.closest('.ph-board .ph[data-ph]');if(!ph||e.target.closest('.ph-x'))return;
+    phG={mode:'size',pid:e.pointerId,x:e.clientX,y:e.clientY,s:{...p},W:el.closest('.flow').getBoundingClientRect().width};return}
+  const ph=e.target.closest('.flow .ph[data-ph]');if(!ph||e.target.closest('.ph-x'))return;
   const g={ph,x:e.clientX,y:e.clientY,pid:e.pointerId,mode:'wait'};phG=g;
   g.timer=setTimeout(()=>{if(phG!==g)return;
     if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}
     const host=ph.closest('[data-mid]'),id=ph.dataset.ph;
     phEdit={id,ctx:ph.dataset.ctx,mid:host&&host.dataset.mid};
     const o=phOwner(phEdit);if(!o){phEdit=null;phG=null;return}
-    // pin every photo on this board where it is now, so moving one never shifts the others
+    // pin every photo in this group where it is now, so moving one never shifts the others
     S.phPos=S.phPos||{};const fresh=!S.phPos[id];
     o.arr.forEach((x,i)=>{if(!S.phPos[x])S.phPos[x]={...phPos(x,i)}});
     const p=S.phPos[id];S.phZ=(S.phZ||0)+1;p.z=S.phZ;
     // the first time it is picked up, show the whole photo instead of a square crop
     const img=ph.querySelector('img');
     if(fresh&&img&&img.naturalWidth){const r=img.naturalHeight/img.naturalWidth;if(r>.25&&r<4)p.h=+(p.w*r).toFixed(4)}
-    g.mode='move';g.s={...p};g.W=ph.closest('.ph-board').getBoundingClientRect().width;
-    o.done();const el=phEl();if(el)el.classList.add('lifted');
+    g.mode='move';g.s={...p};g.W=ph.closest('.flow').getBoundingClientRect().width;
+    phFlowRefresh();
   },380);
 });
+let phRaf=0;
 document.addEventListener('pointermove',e=>{
   const g=phG;if(!g||e.pointerId!==g.pid)return;
   if(g.mode==='wait'){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>8){clearTimeout(g.timer);phG=null}return}
-  const p=phEdit&&S.phPos&&S.phPos[phEdit.id],el=phEl();if(!p||!el||!g.W)return;
+  const p=phEdit&&S.phPos&&S.phPos[phEdit.id];if(!p||!g.W)return;
   const dx=(e.clientX-g.x)/g.W,dy=(e.clientY-g.y)/g.W,s=g.s;
   if(g.mode==='move'){p.x=Math.min(Math.max(0,s.x+dx),1-p.w);p.y=Math.max(0,s.y+dy)}
   else{const r=s.h/s.w,d=Math.max(dx,dy/r);p.w=Math.min(Math.max(.12,s.w+d),1-s.x);p.h=p.w*r}
   p.x=+p.x.toFixed(4);p.y=+p.y.toFixed(4);p.w=+p.w.toFixed(4);p.h=+p.h.toFixed(4);
-  el.setAttribute('style',phStyle(p));phBoardFit(el);
+  if(!phRaf)phRaf=requestAnimationFrame(()=>{phRaf=0;phFlowRefresh()});
 });
 function phUp(e){
   const g=phG;if(!g||(e.pointerId!==g.pid))return;clearTimeout(g.timer);phG=null;
@@ -1551,7 +1677,9 @@ function addPlan(){
   }
   const tags=[...new Set([...p.tags,...ax.tags])];
   // the name is kept as typed; the date/weekday is shown in front of it wherever tasks are listed (see pfxHTML)
-  return{v,p,title:p.title,shown:(due?datePrefix(due):'')+p.title,due,repeat,notifyAt,tags,photos:[...ax.photos]};
+  // the prefix choice is stored on the task, and only when a date or weekday was written or picked
+  const pfx=(p.dateWords||ax.d)&&due&&S.addPfx&&S.addPfx!=='none'?S.addPfx:null;
+  return{v,p,title:p.title,pfx,shown:(pfx?datePrefix(due,pfx):'')+p.title,due,repeat,notifyAt,tags,photos:[...ax.photos]};
 }
 function datePrefix(due,mode){
   const m=mode||S.addPfx||'none';if(m==='none'||!due)return'';
@@ -1561,7 +1689,7 @@ function datePrefix(due,mode){
   return`${md(d)}(${w}) `;
 }
 // Date / weekday shown in front of a task's name (follows its due date, so it updates when the due changes)
-function pfxText(t){return t&&t.due?datePrefix(t.due):''}
+function pfxText(t){return t&&t.due&&t.pfx&&t.pfx!=='none'?datePrefix(t.due,t.pfx):''}
 function pfxHTML(t){const s=pfxText(t);return s?`<span class="t-pfx">${esc(s)}</span>`:''}
 function syncPfx(){$$('#add-pfx button').forEach(b=>b.classList.toggle('on',b.dataset.pfx===(S.addPfx||'none')))}
 function updHint(){
@@ -1603,7 +1731,7 @@ $('#add-form').addEventListener('submit',async e=>{
   e.preventDefault();const inp=$('#add-input'),v=inp.value.trim();
   if(!v){if(!$('#sh-add').classList.contains('full'))inp.focus();else toast('タスク名を入れてください');return}
   const a=addPlan();
-  const t=mk({title:a.title,quad:addQ,due:a.due,repeat:a.repeat,tags:a.tags,notifyAt:a.notifyAt});
+  const t=mk({title:a.title,quad:addQ,due:a.due,repeat:a.repeat,tags:a.tags,notifyAt:a.notifyAt});if(a.pfx)t.pfx=a.pfx;
   if(a.photos.length)t.photos=a.photos;
   S.tasks.push(t);
   const wasFull=$('#sh-add').classList.contains('full');
@@ -1614,12 +1742,15 @@ $('#add-form').addEventListener('submit',async e=>{
 });
 
 /* ---------- detail ---------- */
-function openDetail(id){curId=id;renderDetail();$('#p-detail').scrollTop=0;openLayer($('#p-detail'))}
+function openDetail(id){curId=id;dMemoEdit=false;renderDetail();$('#p-detail').scrollTop=0;openLayer($('#p-detail'))}
 function cur(){return get(curId)}
 const ti=$('#d-title');
 ti.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ti.blur()}});
 ti.addEventListener('blur',()=>{const t=cur();if(!t)return;const v=ti.textContent.trim();if(v&&v!==t.title){t.title=v;save();render()}else ti.textContent=t.title});
 $('#d-memo').addEventListener('input',e=>{const t=cur();if(!t)return;t.memo=e.target.value;autoH(e.target);save()});
+var dMemoEdit=false;
+function editDetailMemo(){dMemoEdit=true;renderDetail();const m=$('#d-memo');m.hidden=false;autoH(m);m.focus();try{m.setSelectionRange(m.value.length,m.value.length)}catch(e){}}
+$('#d-memo').addEventListener('blur',()=>{dMemoEdit=false;setTimeout(()=>{if(isOpen('p-detail'))renderDetail()},0)});
 $('#d-sub-in').addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
   const t=cur(),v=e.target.value.trim();if(!t||!v)return;t.subtasks.push(sub(v));e.target.value='';save();renderDetail();
@@ -1728,11 +1859,13 @@ document.addEventListener('click',e=>{
   const td=e.target.closest('[data-tfd]');if(td){const f=tf();f.d=td.dataset.tfd;save();renderTime();return}
   if(e.target.closest('[data-act="tf-clear"]')){S.tf={q:[],d:'all',date:''};save();renderTime();return}
   const rg=e.target.closest('[data-ring]');if(rg){S.ringMode=rg.dataset.ring;save();render();renderRingSheet();setTimeout(back,180);return}
+  const mex=e.target.closest('[data-meexp]');if(mex){const m=S.memos.find(x=>x.id===memoOpenId);if(m){m.exp=mex.dataset.meexp;m.expiresAt=expiryFor(m.exp);save();renderPad()}return}
   const mx=e.target.closest('[data-mexp]');if(mx){S.memoExp=mx.dataset.mexp;save();renderPad();$('#mm-in').focus();return}
   const thb=e.target.closest('[data-theme-id]');if(thb){S.theme=thb.dataset.themeId;save();applyTheme(S.theme);renderThemes();return}
   const sq=e.target.closest('[data-setq]');if(sq){const t=cur();if(t){t.quad=sq.dataset.setq;save();renderDetail();renderMatrix()}return}
   const aq=e.target.closest('[data-addq]');if(aq){addQ=aq.dataset.addq;syncAddQ();if(!$('#sh-add').classList.contains('full'))$('#add-input').focus();return}
-  const pf=e.target.closest('[data-pfx]');if(pf){S.addPfx=pf.dataset.pfx;save();updHint();render();return}
+  const pf=e.target.closest('[data-pfx]');if(pf){S.addPfx=pf.dataset.pfx;save();updHint();return}
+  const dp=e.target.closest('[data-dpfx]');if(dp){const t=cur();if(t){t.pfx=dp.dataset.dpfx==='none'?null:dp.dataset.dpfx;save();render()}return}
   const axd=e.target.closest('[data-axd]');if(axd){const k=axd.dataset.axd,n=new Date();
     if(k==='none'){ax.d=null;$('#ax-d').value='';$('#ax-t').value=''}else{ax.d='set';$('#ax-d').value=ymd(k==='today'?n:k==='tomorrow'?addDays(n,1):addDays(n,7))}
     refreshAdd();return}
@@ -1782,9 +1915,11 @@ document.addEventListener('click',e=>{
       case'sub':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid,s=t&&t.subtasks.find(x=>x.id===sid);if(s){s.done=!s.done;save();render()}return}
       case'subdel':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid;if(t){t.subtasks=t.subtasks.filter(x=>x.id!==sid);save();render()}return}
       case'memo-add':return addMemo();
-      case'memo-tap':{const id2=a.dataset.mid,m=S.memos.find(x=>x.id===id2);if(!m)return;
-        const prev=(m.text||'').replace(/\s+/g,' ').slice(0,40)||'写真のメモ';
-        confirmAsk('このメモを消しますか？','「'+prev+'」','消す',()=>{snap();S.memos=S.memos.filter(x=>x.id!==id2);save();renderPad();toast('メモを消しました',true)});return}
+      case'memo-done':return askDeleteMemo(a.closest('[data-mid]').dataset.mid,false);
+      case'me-del':return askDeleteMemo(memoOpenId,true);
+      case'memo-open':return openMemo(a.closest('[data-mid]').dataset.mid);
+      case'memo-edit':return editDetailMemo();
+      case'me-photo':{if(memoOpenId)pickPhotos({kind:'memo',id:memoOpenId});return}
       case'cf-ok':{const f=cfFn;cfFn=null;back();if(f)f();return}
       case'add-more':return setAddFull(!$('#sh-add').classList.contains('full'));
       case'ax-tag-add':return addTagFromInput();
@@ -1907,7 +2042,17 @@ function fire(t){
 }
 setInterval(checkNotify,15000);
 // drop expired memos and refresh the "あと◯日" labels while the app stays open
+// Completed tasks stay visible for the day they were finished, then go away the next day.
+// Runs after the first stamp(), so each removal is recorded and other devices drop it too when syncing.
+function purgeDone(){
+  if(DEMO)return false;
+  const T=todayStr(),before=S.tasks.length;
+  S.tasks=S.tasks.filter(t=>!(t.done&&(!t.doneAt||ymd(new Date(t.doneAt))<T)));
+  if(S.tasks.length===before)return false;
+  save();return true;
+}
 setInterval(()=>{
+  if(purgeDone())render();
   const n=S.memos.length;purgeMemos();
   if(S.memos.length!==n)renderPad();
   else $$('#mm-list .memo-exp').forEach((b,i)=>{const m=S.memos[i];if(m)b.textContent=expiryLabel(m)});
@@ -2080,7 +2225,7 @@ function mergeData(remote){
     for(const x of (S[col]||[])){const r=map.get(x.id);if(!r||(x.updatedAt||0)>=(r.updatedAt||0))map.set(x.id,x)}
     out[col]=[...map.values()].filter(x=>!(del[x.id]&&del[x.id]>=(x.updatedAt||0)));
   }
-  out.memos.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  out.memos.sort((a,b)=>(b.ord||b.createdAt||0)-(a.ord||a.createdAt||0));
   out.inbox.sort((a,b)=>(b.at||0)-(a.at||0));
   const cutoff=Date.now()-60*864e5;for(const id in del)if(del[id]<cutoff)delete del[id];
   const remoteNewer=(remote.labelsAt||0)>(S.labelsAt||0);
@@ -2098,6 +2243,7 @@ async function syncNow(silent){
     const merged=mergeData((row&&row.data)||{});
     Object.assign(S,merged);
     shadow=null;stamp();                       // the merged copy is the new baseline
+    purgeDone();                               // old completed tasks from the other device go too
     const payload={v:1,tasks:S.tasks,memos:S.memos,inbox:S.inbox,deleted:S.deleted,labels:S.labels||{},labelsAt:S.labelsAt||0};
     const{error:e2}=await c.from('user_data').upsert({user_id:user.id,data:payload,updated_at:new Date().toISOString()});
     if(e2)throw e2;
@@ -2125,8 +2271,10 @@ function bootAuth(){
 if(DEMO){render();renderAcct();runDemo(DEMO)}
 else{
   window.addEventListener('hashchange',checkIncoming);
-  stamp();render();checkIncoming();checkNotify();renderAcct();bootAuth();
+  stamp();purgeDone();render();checkIncoming();checkNotify();renderAcct();bootAuth();
   setTimeout(phGC,4000);
+  // ask the browser to keep this app's storage (tasks, memos, photos) instead of clearing it when space runs low
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}
 }
 // Puts the app into the state each guide screenshot needs.
 function runDemo(screen){
