@@ -896,7 +896,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.20-35';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.20-36';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -1048,6 +1048,16 @@ const inChain=t=>!!(t.after&&get(t.after))||S.tasks.some(x=>x.after===t.id);
 function unlink(t){kids(t.id).forEach(k=>k.after=(t.after&&get(t.after))?t.after:null);t.after=null}
 const short=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
 // save a hand-made order: ids top to bottom
+// つながり: a task moved by hand takes the steps of its line that sit next to it in the same list along, so the group stays together
+function keepRun(ids,id){
+  const t=get(id),inL=new Set(ids);if(!t)return ids;
+  const run=[t];let p=t;
+  while(p.after&&inL.has(p.after)){p=get(p.after);if(run.includes(p))break;run.unshift(p)}
+  p=t;for(;;){const k=kids(p.id).find(x=>inL.has(x.id)&&!run.includes(x));if(!k)break;run.push(k);p=k}
+  if(run.length<2)return ids;
+  const mem=new Set(run.map(x=>x.id)),at=ids.slice(0,ids.indexOf(id)).filter(x=>!mem.has(x)).length;
+  const rest=ids.filter(x=>!mem.has(x));rest.splice(at,0,...run.map(x=>x.id));return rest;
+}
 function setTaskOrder(ids){const base=Date.now();ids.forEach((id,i)=>{const t=get(id);if(t)t.ord=base+i})}
 
 /* ---------- formatting ---------- */
@@ -2352,7 +2362,7 @@ function endDrag(e){
     clearTimeout(lp.timer);
     if(taskDrag){const d=taskDrag;taskDrag=null;lp=null;d.es.on=false;d.r.classList.remove('lifted');heldRender=false;blockClick();
       const ids=[...d.box.children].map(n=>n.dataset.id).filter(Boolean);
-      if(ids.join()!==d.before){setTaskOrder(ids);save()}
+      const ids2=keepRun(ids,d.r.dataset.id);if(ids2.join()!==d.before){setTaskOrder(ids2);save()}
       render();renderPad();return}
     if(lp.armed){const id=lp.t.dataset.id;lp.t.classList.remove('pressing');lp=null;blockClick();if(!cancel)openAct(id);return}
     lp=null;
@@ -2380,7 +2390,7 @@ function matrixReorder(d){
   }
   ids.splice(j,0,d.id);
   if(ids.indexOf(d.id)===i)return;
-  setTaskOrder(ids);save();render();
+  setTaskOrder(keepRun(ids,d.id));save();render();
 }
 
 /* ---------- long-press menu ---------- */
