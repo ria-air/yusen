@@ -896,7 +896,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.20-34';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.20-35';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -1024,8 +1024,16 @@ function seed(){return{me:'',inbox:[],tasks:[],checklist:[],memos:[],memoExp:'no
 const get=id=>S.tasks.find(t=>t.id===id);
 // tasks the user has put in order by hand (t.ord, smaller = higher) come first, in that order; the rest follow by due date
 const taskCmp=(a,b)=>((a.ord==null)-(b.ord==null))||((a.ord||0)-(b.ord||0))||dueKey(a)-dueKey(b)||a.createdAt-b.createdAt;
-// つながり: t.after = id of the task that has to be finished first. Steps still waiting their turn go below the others.
-const open=q=>S.tasks.filter(t=>!t.done&&(!q||t.quad===q)).sort((a,b)=>(waiting(a)-waiting(b))||taskCmp(a,b));
+// つながり: t.after = id of the task that has to be finished first.
+// Steps of one line that sit in the same list are shown together, in their order, right below the earlier step.
+const open=q=>chainSort(S.tasks.filter(t=>!t.done&&(!q||t.quad===q)).sort(taskCmp));
+function chainSort(L){
+  const inL=new Set(L.map(t=>t.id)),out=[],put=new Set();
+  const place=t=>{if(put.has(t.id))return;put.add(t.id);out.push(t);kids(t.id).forEach(k=>{if(inL.has(k.id))place(k)})};
+  L.forEach(t=>{if(!(t.after&&inL.has(t.after)))place(t)});
+  L.forEach(place);   // anything left (a loop in the links) keeps its place
+  return out;
+}
 const kids=id=>S.tasks.filter(x=>x.after===id);
 function waiting(t){const p=t.after&&get(t.after);return!!p&&!p.done}
 // the whole line the task belongs to, first step to last
