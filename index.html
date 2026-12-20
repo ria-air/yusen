@@ -146,6 +146,24 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .add-prev span{font-size:11px;color:var(--mute);letter-spacing:.1em;margin-right:8px}
 .add-prev[hidden]{display:none}
 .t-pfx{font-weight:500;margin-right:1px;letter-spacing:.01em}
+/* つながり: tasks done in order. Steps whose turn has not come are faded with a dashed circle */
+.chi{display:inline-block;vertical-align:-1px;margin-right:3px;opacity:.7}
+.t.wait,.sw.wait .tx,.sw.wait .qi{opacity:.45}.t.wait .cb,.sw.wait .cb{border-style:dashed}
+.flow{position:relative;margin:4px 0 0}
+.flow::before{content:"";position:absolute;left:10px;top:20px;bottom:20px;border-left:1.5px dashed var(--mute);opacity:.45}
+.fs{display:flex;align-items:center;gap:12px;padding:8px 0;position:relative;cursor:pointer}
+.fs .fdot{width:21px;height:21px;border-radius:50%;border:1.5px solid var(--mute);flex:none;background:var(--card);position:relative;z-index:1}
+.fs.done .fdot{background:var(--acc);border-color:var(--acc)}
+.fs.cur .fdot{border-color:var(--ink);border-width:2px;box-shadow:0 0 0 4px var(--soft2)}
+.fs.wait .fdot{border-style:dashed}
+.fs .fnm{flex:1;min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs.me .fnm{font-weight:600}
+.fs.done .fnm{text-decoration:line-through;color:var(--mute)}.fs.wait .fnm{color:var(--mute)}
+.fs .fbd{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--soft2);flex:none}
+.fs .fq{font-size:11px;color:var(--mute);flex:none}
+.chain-open{display:block;width:100%;text-align:left;font-size:14px;color:var(--faint);padding:2px 0}
+.chain-pick{font-size:12.5px;color:var(--mute);padding:8px 0 0;text-decoration:underline;text-underline-offset:3px}
+#d-chain-card[data-n="1"] .card-h{display:none}
 .rep-end[hidden],.end-ins [hidden]{display:none}
 .end-ins{align-items:center}
 .end-nw{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute2);white-space:nowrap}
@@ -656,6 +674,10 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
         <button class="fc fc-n" data-act="notify" style="grid-column:3;grid-row:2"><small>プッシュ通知</small><b id="d-ntf"></b></button>
         <button class="qb qb-sub" data-setq="sub" style="grid-column:1 / 3;grid-row:3">サブタスク</button>
       </div>
+      <div class="card" id="d-chain-card">
+        <div class="card-h"><span>つながり(この順番で進める)</span><span class="mute" id="d-chain-c"></span></div>
+        <div id="d-chain"></div>
+      </div>
       <div class="card">
         <div class="card-h"><span>サブタスク</span><span class="mute" id="d-sub-c"></span></div>
         <div class="seg" id="d-seg"></div>
@@ -849,6 +871,13 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
     <div id="ring-opts"></div>
   </div>
 
+  <!-- つながり: pick a task that already exists -->
+  <div class="sheet" id="sh-link">
+    <div class="grab"></div>
+    <div class="sh-t">このあとにやるタスクを選ぶ</div>
+    <div id="link-list"></div>
+  </div>
+
   <!-- long-press menu -->
   <div class="sheet" id="sh-act">
     <div class="grab"></div>
@@ -867,7 +896,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.19-33';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.20-34';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -962,6 +991,12 @@ function stamp(){
   if(!first&&shadow.phPos!==pj)S.phPosAt=now;
   shadow.phPos=pj;
 }
+function demoChain(d){
+  const a=mk({id:'ch1',title:'見積もりを取る',quad:'plan',due:d(2),tags:['仕事']}),
+        b=mk({id:'ch2',title:'上司の承認',quad:'plan',after:'ch1'}),
+        c=mk({id:'ch3',title:'発注する',quad:'share',after:'ch2'});
+  return[a,b,c];
+}
 function demoData(){
   const p=n=>String(n).padStart(2,'0'),d=o=>{const x=new Date();x.setDate(x.getDate()+o);return`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}`};
   const now=new Date().toISOString(),eod=new Date();eod.setHours(23,59,59,0);
@@ -971,6 +1006,7 @@ function demoData(){
     tasks:[
       mk({title:'見積書を山田さんへ送付',quad:'now',due:d(0)+'T15:00',notifyAt:d(0)+'T14:30',tags:['仕事'],to:'山田',subtasks:[sub('金額を確認',1),sub('PDF に書き出す',1),sub('メールで送信')],memo:'先方は来週から出張。今日中に送れば確認してもらえる。'}),
       mk({title:'週次レポートの下書き',quad:'now',due:d(0)+'T17:00',tags:['仕事'],subtasks:[sub('数字をまとめる',1),sub('グラフを作る'),sub('所感を書く')]}),
+      ...demoChain(d),
       mk({title:'資格の勉強 第3章',quad:'plan',due:d(3)}),
       mk({title:'来年の目標を書く',quad:'plan',due:d(10)}),
       mk({title:'旅行の持ち物を確認',quad:'share',due:d(1)+'T21:00',from:'K'}),
@@ -988,7 +1024,21 @@ function seed(){return{me:'',inbox:[],tasks:[],checklist:[],memos:[],memoExp:'no
 const get=id=>S.tasks.find(t=>t.id===id);
 // tasks the user has put in order by hand (t.ord, smaller = higher) come first, in that order; the rest follow by due date
 const taskCmp=(a,b)=>((a.ord==null)-(b.ord==null))||((a.ord||0)-(b.ord||0))||dueKey(a)-dueKey(b)||a.createdAt-b.createdAt;
-const open=q=>S.tasks.filter(t=>!t.done&&(!q||t.quad===q)).sort(taskCmp);
+// つながり: t.after = id of the task that has to be finished first. Steps still waiting their turn go below the others.
+const open=q=>S.tasks.filter(t=>!t.done&&(!q||t.quad===q)).sort((a,b)=>(waiting(a)-waiting(b))||taskCmp(a,b));
+const kids=id=>S.tasks.filter(x=>x.after===id);
+function waiting(t){const p=t.after&&get(t.after);return!!p&&!p.done}
+// the whole line the task belongs to, first step to last
+function chainOf(t){
+  const L=[t],seen=new Set([t.id]);let p=t;
+  while(p.after){const q=get(p.after);if(!q||seen.has(q.id))break;L.unshift(q);seen.add(q.id);p=q}
+  p=t;for(;;){const k=kids(p.id).find(x=>!seen.has(x.id));if(!k)break;L.push(k);seen.add(k.id);p=k}
+  return L;
+}
+const inChain=t=>!!(t.after&&get(t.after))||S.tasks.some(x=>x.after===t.id);
+// take a task out of its line; the steps after it move up one place
+function unlink(t){kids(t.id).forEach(k=>k.after=(t.after&&get(t.after))?t.after:null);t.after=null}
+const short=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
 // save a hand-made order: ids top to bottom
 function setTaskOrder(ids){const base=Date.now();ids.forEach((id,i)=>{const t=get(id);if(t)t.ord=base+i})}
 
@@ -1000,7 +1050,10 @@ function fmtDue(t){
   return today?'今日':md(d);
 }
 function subLine(t){
-  const p=[];const f=fmtDue(t);if(f)p.push(f);
+  const p=[];
+  if(waiting(t))p.push(short(get(t.after).title,8)+'のあと');
+  const f=fmtDue(t);if(f)p.push(f);
+  if(!waiting(t)&&inChain(t)){const c=chainOf(t);p.push(`${c.indexOf(t)+1}/${c.length}`)}
   if(t.subtasks.length)p.push(`${t.subtasks.filter(s=>s.done).length}/${t.subtasks.length}`);
   if(t.from)p.push(t.from+' さん');
   if(t.repeat&&p.length<3)p.push('↻ '+repLabel(t));
@@ -1100,7 +1153,7 @@ function renderMatrix(){
     return`<div class="q ${q}" data-q="${q}" data-drop="${q}">
       <div class="q-top"><span class="tag">${esc(qName(q))}</span><span class="cnt">${list.length}</span></div>
       <div class="axis">${Q.axis}</div>
-      <div class="q-list">${list.length?`<div class="q-scroll">${list.map(t=>`<div class="t" data-id="${t.id}"><button class="cb" data-act="done" aria-label="完了"></button><div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div>`).join('')}</div>`:'<div class="empty">なし</div>'}</div></div>`;
+      <div class="q-list">${list.length?`<div class="q-scroll">${list.map(t=>`<div class="t${waiting(t)?' wait':''}" data-id="${t.id}"><button class="cb" data-act="done" aria-label="完了"></button><div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div>`).join('')}</div>`:'<div class="empty">なし</div>'}</div></div>`;
   }).join('');
   $$('#m-grid .q-scroll').forEach(el=>{const q=el.closest('[data-q]').dataset.q;if(keep[q])el.scrollTop=keep[q];qScrollMark(el);el.addEventListener('scroll',()=>qScrollMark(el),{passive:true})});
   const nx=S.tasks.filter(t=>!t.done&&t.notifyAt&&!t.notified).sort((a,b)=>new Date(a.notifyAt)-new Date(b.notifyAt))[0];
@@ -1251,7 +1304,7 @@ function askDeleteMemo(id,fromSheet){
   document.addEventListener('touchmove',e=>{if(memoDrag)e.preventDefault()},{passive:false});
 })();
 function row(t,doneStyle){
-  return`<div class="sw" data-id="${t.id}"><div class="sw-bg"><span class="l">完了</span><span class="r">明日へ</span></div>
+  return`<div class="sw${!t.done&&waiting(t)?' wait':''}" data-id="${t.id}"><div class="sw-bg"><span class="l">完了</span><span class="r">明日へ</span></div>
     <div class="sw-fg"><button class="cb${t.done?' on':''}" data-act="${t.done?'undone':'done'}" aria-label="完了"></button>
     <div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div>
     <span class="qi qi-${t.quad}"><i></i><i></i><i></i><i></i></span></div></div>`;
@@ -1392,6 +1445,7 @@ function renderDetail(){
   if(t.due){const d=parseDue(t.due);$('#d-due').textContent=md(d)+(hasTime(t.due)?' '+hm(d):'')}else $('#d-due').textContent='なし';
   $('#d-due-l').textContent='期限'+(t.repeat?' · '+REP[t.repeat]:'');
   if(t.notifyAt){const d=new Date(t.notifyAt);$('#d-ntf').textContent=(t.due&&t.due.slice(0,10)===ymd(d)?'':md(d)+' ')+hm(d)}else $('#d-ntf').textContent='なし';
+  renderChain(t);
   const n=t.subtasks.length,dn=t.subtasks.filter(s=>s.done).length;
   $('#d-sub-c').textContent=n?`${dn} / ${n}`:'';
   $('#d-seg').innerHTML=t.subtasks.map(s=>`<i class="${s.done?'on':''}"></i>`).join('');
@@ -1406,6 +1460,37 @@ function renderDetail(){
   $('#d-ph-add').innerHTML=(ph.length<PH_MAX?`<button class="ph-add ph-add-line" data-act="task-photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>追加</button>`:'');
   phHydrate();
   const b=$('#d-done');b.textContent=t.done?'未完了に戻す':'完了にする';b.classList.toggle('ghostbtn',t.done);
+}
+/* つながり card in the detail page */
+let chainUI=false;
+function renderChain(t){
+  const ch=chainOf(t),n=ch.length,card=$('#d-chain-card');card.dataset.n=n;
+  $('#d-chain-c').textContent=n>1?`${ch.indexOf(t)+1} / ${n}`:'';
+  const add=`<input class="sub-in" id="d-chain-in" placeholder="＋ 次にやるタスクを追加" enterkeyhint="done" autocomplete="off"><button class="chain-pick" data-act="chain-pick">今あるタスクから選ぶ</button>`;
+  const ae=document.activeElement,typing=ae&&ae.id==='d-chain-in'?ae.value:null;
+  if(n===1&&!chainUI){$('#d-chain').innerHTML=`<button class="chain-open" data-act="chain-open">＋ このあとにやるタスクをつなぐ</button>`;return}
+  $('#d-chain').innerHTML=(n>1?`<div class="flow">${ch.map(x=>{
+    const st=x.done?'done':waiting(x)?'wait':'cur';
+    return`<div class="fs ${st}${x===t?' me':''}" data-cid="${x.id}" data-act="chain-go"><span class="fdot"></span><span class="fnm">${esc(x.title)}</span>${st==='cur'?'<span class="fbd">いまここ</span>':st==='wait'?`<span class="fq">${esc(qName(x.quad,true))}</span>`:''}<button class="sdel" data-act="chain-cut" aria-label="つながりから外す">×</button></div>`}).join('')}</div>`:'')+add;
+  if(typing!==null){const i=$('#d-chain-in');i.value=typing;i.focus()}
+}
+function chainLast(t){const c=chainOf(t);return c[c.length-1]}
+document.addEventListener('keydown',e=>{
+  if(e.target.id!=='d-chain-in'||e.key!=='Enter'||e.isComposing)return;e.preventDefault();
+  const t=cur(),v=e.target.value.trim();if(!t||!v)return;
+  const last=chainLast(t);S.tasks.push(mk({title:v,quad:last.quad,after:last.id}));
+  save();render();renderDetail();const i=$('#d-chain-in');if(i)i.focus();
+});
+function openLinkPick(){
+  const t=cur();if(!t)return;const ids=new Set(chainOf(t).map(x=>x.id));
+  const L=open().filter(x=>!ids.has(x.id));
+  $('#link-list').innerHTML=L.length?L.map(x=>`<button class="ring-opt" data-act="chain-link" data-lid="${x.id}"><span class="ro-l"><b>${pfxHTML(x)}${esc(x.title)}</b><small>${esc(qName(x.quad))} · ${esc(subLine(x))}</small></span></button>`).join(''):'<div class="blank">選べるタスクがありません。</div>';
+  openLayer($('#sh-link'));
+}
+function chainLink(id){
+  const t=cur(),x=get(id);if(!t||!x)return;snap();
+  const last=chainLast(t);unlink(x);x.after=last.id;
+  save();back();render();renderDetail();toast(`「${short(x.title,12)}」をつなぎました`,true);
 }
 function autoH(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}
 
@@ -1457,7 +1542,9 @@ function nextDue(due,rep){
   return has?local(d):ymd(d);
 }
 function complete(id){
-  const t=get(id);if(!t||t.done)return;snap();
+  const t=get(id);if(!t||t.done)return;
+  if(waiting(t)){toast(`「${short(get(t.after).title,14)}」が終わってからです`);return}
+  snap();
   t.done=true;t.doneAt=new Date().toISOString();
   let msg='完了しました';
   if(t.repeat&&t.due){
@@ -1470,6 +1557,7 @@ function complete(id){
       subtasks:t.subtasks.map(s=>sub(s.title)),notifyAt:t.notifyAt?local(new Date(new Date(t.notifyAt).getTime()+delta)):null});
     if(c){S.tasks.push(c);msg='完了 · 次回 '+fmtDue(c)}else msg='完了 · 繰り返しはこれで終わりです';t.repeat=null;
   }
+  const nx=kids(t.id).find(x=>!x.done);if(nx)msg=`完了 · 次は「${short(nx.title,14)}」`;
   save();render();toast(msg,true);
 }
 function uncomplete(id){const t=get(id);if(!t)return;snap();t.done=false;t.doneAt=null;save();render();toast('未完了に戻しました',true)}
@@ -1883,7 +1971,8 @@ function datePrefix(due,mode){
 }
 // Date / weekday shown in front of a task's name (follows its due date, so it updates when the due changes)
 function pfxText(t){return t&&t.due&&t.pfx&&t.pfx!=='none'?datePrefix(t.due,t.pfx):''}
-function pfxHTML(t){const s=pfxText(t);return s?`<span class="t-pfx">${esc(s)}</span>`:''}
+const CHAIN_ICO='<svg class="chi" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/></svg>';
+function pfxHTML(t){const s=pfxText(t);return(inChain(t)?CHAIN_ICO:'')+(s?`<span class="t-pfx">${esc(s)}</span>`:'')}
 function syncPfx(){$$('#add-pfx button').forEach(b=>b.classList.toggle('on',b.dataset.pfx===(S.addPfx||'none')))}
 function updHint(){
   const v=$('#add-input').value.trim(),h=$('#add-hint');syncPfx();
@@ -1936,7 +2025,7 @@ $('#add-form').addEventListener('submit',async e=>{
 });
 
 /* ---------- detail ---------- */
-function openDetail(id){curId=id;dMemoEdit=false;renderDetail();$('#p-detail').scrollTop=0;openLayer($('#p-detail'))}
+function openDetail(id){curId=id;dMemoEdit=false;chainUI=false;renderDetail();$('#p-detail').scrollTop=0;openLayer($('#p-detail'))}
 function cur(){return get(curId)}
 const ti=$('#d-title');
 ti.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ti.blur()}});
@@ -2135,6 +2224,11 @@ document.addEventListener('click',e=>{
       case'accept':return accept(a.dataset.iid);
       case'decline':return decline(a.dataset.iid);
       case'sub':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid,s=t&&t.subtasks.find(x=>x.id===sid);if(s){s.done=!s.done;save();render()}return}
+      case'chain-open':{chainUI=true;renderDetail();const i=$('#d-chain-in');if(i)i.focus();return}
+      case'chain-pick':openLinkPick();return;
+      case'chain-link':chainLink(a.dataset.lid);return;
+      case'chain-cut':{const x=get(a.closest('[data-cid]').dataset.cid);if(!x)return;snap();unlink(x);save();render();renderDetail();toast('つながりから外しました',true);return}
+      case'chain-go':{const id2=a.dataset.cid;if(id2&&id2!==curId){curId=id2;dMemoEdit=false;renderDetail();$('#p-detail').scrollTop=0}return}
       case'subdel':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid;if(t){t.subtasks=t.subtasks.filter(x=>x.id!==sid);save();render()}return}
       case'memo-add':return addMemo();
       case'memo-done':return askDeleteMemo(a.closest('[data-mid]').dataset.mid,false);
@@ -2155,8 +2249,8 @@ document.addEventListener('click',e=>{
         const k=MEXP_ORDER[(MEXP_ORDER.indexOf(m.exp||'none')+1)%MEXP_ORDER.length];m.exp=k;m.expiresAt=expiryFor(k);save();renderPad();toast(k==='none'?'期限なしにしました':`${MEXP[k]}で消えるようにしました`);return}
       case'act-del':return actDelete();
       case'act-open':{const id2=actId;back();if(id2)setTimeout(()=>openDetail(id2),80);return}
-      case'delete':{const t=cur();if(!t)return;snap();S.tasks=S.tasks.filter(x=>x.id!==t.id);save();back();toast('削除しました',true);return}
-      case'detail-done':{const t=cur();if(!t)return;const id2=t.id,was=t.done;back();setTimeout(()=>was?uncomplete(id2):complete(id2),120);return}
+      case'delete':{const t=cur();if(!t)return;snap();unlink(t);S.tasks=S.tasks.filter(x=>x.id!==t.id);save();back();toast('削除しました',true);return}
+      case'detail-done':{const t=cur();if(!t)return;if(!t.done&&waiting(t)){complete(t.id);return}const id2=t.id,was=t.done;back();setTimeout(()=>was?uncomplete(id2):complete(id2),120);return}
     }
   }
   const task=e.target.closest('.t[data-id],.sw[data-id],.scard[data-id]');if(task){openDetail(task.dataset.id);return}
@@ -2290,7 +2384,7 @@ function openAct(id){
 }
 function actDelete(){
   const t=get(actId);actId=null;if(!t)return back();
-  snap();S.tasks=S.tasks.filter(x=>x.id!==t.id);save();back();toast('削除しました',true);
+  snap();unlink(t);S.tasks=S.tasks.filter(x=>x.id!==t.id);save();back();toast('削除しました',true);
 }
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#m-grid .t,.sw,#mm-list .memo'))e.preventDefault()});
@@ -2632,6 +2726,7 @@ function runDemo(screen){
     case'pad':window.scrollTo(0,document.body.scrollHeight);break;
     case'add':{addQ='now';syncAddQ();$('#add-input').value='明日18時 美容院を予約 毎月 #生活';updHint();openLayer($('#sh-add'));break}
     case'detail':openDetail(open('now')[0].id);break;
+    case'chain':{openDetail('ch1');setTimeout(()=>{const c=$('#d-chain-card');$('#p-detail').scrollTop=c.offsetTop-120},60);break}
     case'time':setView('time');break;
     case'swipe':{setView('time');const rows=$$('#t-list .sw');
       if(rows[1]){rows[1].classList.add('swiping','dir-r');rows[1].querySelector('.sw-fg').style.transform='translateX(120px)'}
