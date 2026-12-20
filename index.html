@@ -377,10 +377,11 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 /* サブタスク placement */
 .qsel button{font-size:11.5px;letter-spacing:0}
 .qb.qb-sub{border-radius:var(--rp);font-size:11.5px}
-#qp-title{outline:none;border-bottom:1px dashed transparent}
-#qp-title:focus{border-bottom-color:var(--line2)}
+#qp-title,#qp-axis{outline:none;border-bottom:1px dashed transparent}
+#qp-title:focus,#qp-axis:focus{border-bottom-color:var(--line2)}
+#qp-axis{display:inline-block;min-width:4em}
 .qp-hint{font-size:11px;color:var(--mute);letter-spacing:.06em;margin-top:6px;display:flex;align-items:center;gap:10px}
-.qp-reset{font-size:11px;color:var(--ink);background:var(--card);padding:4px 10px;border-radius:var(--rp)}
+.qp-reset{white-space:nowrap;flex:none;font-size:11px;color:var(--ink);background:var(--card);padding:4px 10px;border-radius:var(--rp)}
 .qp-reset[hidden]{display:none}
 #m-check .card-h{cursor:pointer}
 .qsel button,.qb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px;padding-right:4px}
@@ -633,9 +634,9 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
       <div class="pg-top">
         <button class="circ" data-act="back" aria-label="戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       </div>
-      <div class="date" id="qp-axis"></div>
+      <div class="date" id="qp-axis" contenteditable="true" spellcheck="false" enterkeyhint="done"></div>
       <h1 id="qp-title" contenteditable="true" spellcheck="false" enterkeyhint="done"></h1>
-      <div class="qp-hint">見出しをタップすると名前を変えられます<button class="qp-reset" data-act="label-reset" id="qp-reset" hidden>元に戻す</button></div>
+      <div class="qp-hint">見出しと説明はタップで書き換えられます<button class="qp-reset" data-act="label-reset" id="qp-reset" hidden>元に戻す</button></div>
       <div id="qp-list"></div>
       <button class="addline" data-act="add-here">＋ ここに追加</button>
     </div>
@@ -896,7 +897,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.20-35';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.20-36';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -1074,6 +1075,9 @@ function dateLabel(d){const W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],M=['Ja
 let view='matrix';
 /* user-editable names for the four cells and サブタスク */
 function qName(q,short){const c=S.labels&&S.labels[q];return c||QUADS[q][short?'short':'long']}
+// custom description line ("重要 × 緊急" etc.), kept in S.labels under '<q>:axis' so it syncs with the names
+function qAxis(q){const c=S.labels&&S.labels[q+':axis'];return c||QUADS[q].axis}
+function qCustom(q){return !!(S.labels&&(S.labels[q]||S.labels[q+':axis']))}
 function applyLabels(){
   $$('[data-setq]').forEach(b=>b.textContent=qName(b.dataset.setq,!b.classList.contains('qb-sub')));
   $$('[data-addq]').forEach(b=>b.textContent=qName(b.dataset.addq,true));
@@ -1160,7 +1164,7 @@ function renderMatrix(){
     const list=open(q),Q=QUADS[q];
     return`<div class="q ${q}" data-q="${q}" data-drop="${q}">
       <div class="q-top"><span class="tag">${esc(qName(q))}</span><span class="cnt">${list.length}</span></div>
-      <div class="axis">${Q.axis}</div>
+      <div class="axis">${esc(qAxis(q))}</div>
       <div class="q-list">${list.length?`<div class="q-scroll">${list.map(t=>`<div class="t${waiting(t)?' wait':''}" data-id="${t.id}"><button class="cb" data-act="done" aria-label="完了"></button><div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div>`).join('')}</div>`:'<div class="empty">なし</div>'}</div></div>`;
   }).join('');
   $$('#m-grid .q-scroll').forEach(el=>{const q=el.closest('[data-q]').dataset.q;if(keep[q])el.scrollTop=keep[q];qScrollMark(el);el.addEventListener('scroll',()=>qScrollMark(el),{passive:true})});
@@ -1419,9 +1423,9 @@ function renderShare(){
 let quadOpen='now';
 function renderQuad(){
   const Q=QUADS[quadOpen],L=open(quadOpen);
-  $('#qp-axis').textContent=Q.axis;
+  if(document.activeElement!==$('#qp-axis'))$('#qp-axis').textContent=qAxis(quadOpen);
   if(document.activeElement!==$('#qp-title'))$('#qp-title').textContent=qName(quadOpen);
-  $('#qp-reset').hidden=!(S.labels&&S.labels[quadOpen]);
+  $('#qp-reset').hidden=!qCustom(quadOpen);
   $('#qp-list').innerHTML=L.length?`<div class="glabel"><span>未完了</span><span>${L.length}</span></div><div class="box">${L.map(t=>row(t)).join('')}</div>`:'<div class="glabel"></div><div class="blank">ここにはタスクがありません。</div>';
 }
 const qpt=$('#qp-title');
@@ -1430,7 +1434,7 @@ function saveLabel(){
   const v=qpt.textContent.replace(/\s+/g,' ').trim().slice(0,20);
   S.labels=S.labels||{};
   if(!v||v===QUADS[quadOpen].long)delete S.labels[quadOpen];else S.labels[quadOpen]=v;
-  save();applyLabels();renderMatrix();$('#qp-reset').hidden=!S.labels[quadOpen];
+  save();applyLabels();renderMatrix();$('#qp-reset').hidden=!qCustom(quadOpen);
 }
 qpt.addEventListener('input',saveLabel);
 qpt.addEventListener('blur',()=>{
@@ -1439,6 +1443,16 @@ qpt.addEventListener('blur',()=>{
   if(!v||v===QUADS[quadOpen].long){delete S.labels[quadOpen]}else{S.labels[quadOpen]=v}
   save();qpt.textContent=qName(quadOpen);render();
 });
+const qpa=$('#qp-axis');
+qpa.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();qpa.blur()}});
+function saveAxis(){
+  const v=qpa.textContent.replace(/\s+/g,' ').trim().slice(0,30),k=quadOpen+':axis';
+  S.labels=S.labels||{};
+  if(!v||v===QUADS[quadOpen].axis)delete S.labels[k];else S.labels[k]=v;
+  save();renderMatrix();$('#qp-reset').hidden=!qCustom(quadOpen);
+}
+qpa.addEventListener('input',saveAxis);
+qpa.addEventListener('blur',()=>{saveAxis();qpa.textContent=qAxis(quadOpen);render()});
 function openQuad(q){quadOpen=q;renderQuad();$('#p-quad').scrollTop=0;openLayer($('#p-quad'))}
 let curId=null;
 function renderDetail(){
@@ -2204,7 +2218,7 @@ document.addEventListener('click',e=>{
       case'add-here':return openAdd(quadOpen);
       case'add-sub':return openAdd('sub');
       case'open-sub':return openQuad('sub');
-      case'label-reset':{if(S.labels)delete S.labels[quadOpen];save();render();toast('元の名前に戻しました');return}
+      case'label-reset':{if(S.labels){delete S.labels[quadOpen];delete S.labels[quadOpen+':axis']}save();render();$('#qp-title').textContent=qName(quadOpen);$('#qp-axis').textContent=qAxis(quadOpen);toast('元の名前と説明に戻しました');return}
       case'back':return back();
       case'notice':if(('Notification' in window)&&Notification.permission==='default')return askPerm();if(a.dataset.id)openDetail(a.dataset.id);return;
       case'due':return openDue();
