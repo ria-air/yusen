@@ -897,7 +897,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.20-37';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.21-38';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -1616,7 +1616,7 @@ function parseInput(raw){
   const weekDay=(off,w)=>addDays(monday(),7*off+((w+6)%7));
   const monthDay=(addM,d)=>{const y=now.getFullYear(),m=now.getMonth()+addM,last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(d,last))};
   const OFF={'今週':0,'来週':1,'再来週':2};
-  const setD=d=>{if(!out.date)out.date=d;return' '};
+  const setD=d=>{if(!out.date)out.date=d;return' \u0001 '};   // \u0001 marks where date words were taken out
   s=s.replace(/#(\S+)/g,(m,tg)=>{out.tags.push(tg);return' '});
   s=s.replace(/毎日/,()=>{out.repeat='daily';return' '});
   s=s.replace(/平日(毎日)?/,()=>{out.repeat='weekdays';return' '});
@@ -1654,11 +1654,13 @@ function parseInput(raw){
   if(out.wd==null)s=s.replace(/(?:次の|今度の)?([月火水木金土日])曜日?/,(m,w)=>{out.wd=WD.indexOf(w);return' '});
   // a weekday written right after a date, like 12/27(日), is just a label
   s=s.replace(/[(（][月火水木金土日][)）]/,' ');
-  s=s.replace(/(午前|午後|朝|夜|夕方)?\s?(\d{1,2})[:：](\d{2})/,(m,ap,h,mi)=>{out.time=[adj(+h,ap),+mi];return' '});
-  if(!out.time)s=s.replace(/(午前|午後|朝|夜|夕方)?\s?(\d{1,2})時(半|(\d{1,2})分)?/,(m,ap,h,ha,mi)=>{out.time=[adj(+h,ap),ha==='半'?30:(+mi||0)];return' '});
+  s=s.replace(/(午前|午後|朝|夜|夕方)?\s?(\d{1,2})[:：](\d{2})/,(m,ap,h,mi)=>{out.time=[adj(+h,ap),+mi];return' \u0001 '});
+  if(!out.time)s=s.replace(/(午前|午後|朝|夜|夕方)?\s?(\d{1,2})時(半|(\d{1,2})分)?/,(m,ap,h,ha,mi)=>{out.time=[adj(+h,ap),ha==='半'?30:(+mi||0)];return' \u0001 '});
   out.dateWords=!!out.date||out.wd!=null;
   if(out.wd!=null&&!out.date){let d=new Date(today);for(let i=0;i<7;i++){if(d.getDay()===out.wd&&(i>0||out.repeat))break;d=addDays(d,1)}out.date=d}
   if(!out.date&&(out.time||out.repeat))out.date=new Date(now);
+  // drop particles right after the date/time words, like the の and に of 「明日の1時に病院」
+  s=s.replace(/\u0001\s*(までに|まで|から|の|に)/g,'\u0001').replace(/\u0001\s*(までに|まで|から|の|に)/g,'\u0001').replace(/\u0001/g,' ');
   out.title=s.replace(/\s+/g,' ').trim()||raw.trim();
   out.due=out.date?(out.time?`${ymd(out.date)}T${pad(out.time[0])}:${pad(out.time[1])}`:ymd(out.date)):null;
   return out;
@@ -1997,9 +1999,11 @@ function addPlan(){
 function datePrefix(due,mode){
   const m=mode||S.addPfx||'none';if(m==='none'||!due)return'';
   const d=parseDue(due),w=WD[d.getDay()];
-  if(m==='wd')return w+'曜 ';
-  if(m==='date')return md(d)+' ';
-  return`${md(d)}(${w}) `;
+  // a time picked with the date stays visible in front of the name (e.g. 12/22(火) 01:00)
+  const tm=hasTime(due)?hm(d)+' ':'';
+  if(m==='wd')return w+'曜 '+tm;
+  if(m==='date')return md(d)+' '+tm;
+  return`${md(d)}(${w}) ${tm}`;
 }
 // Date / weekday shown in front of a task's name (follows its due date, so it updates when the due changes)
 function pfxText(t){return t&&t.due&&t.pfx&&t.pfx!=='none'?datePrefix(t.due,t.pfx):''}
