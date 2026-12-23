@@ -404,7 +404,15 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 .qi-sub i{background:var(--line2)}
 .qi-sub{gap:1px}
 .pad-add{display:block;width:100%;text-align:left;font-size:14px;color:var(--faint);padding:10px 0 2px}
-#mc-list .box{background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin:4px -18px 0;border-radius:0}
+/* long サブタスク lists scroll inside their card instead of making the page taller */
+#mc-list,#d-subs{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#mc-list::-webkit-scrollbar,#d-subs::-webkit-scrollbar{display:none}
+#mc-list.ov,#d-subs.ov{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+#mc-list.ov.end,#d-subs.ov.end{-webkit-mask-image:none;mask-image:none}
+#mc-list{max-height:232px;margin:4px -18px 0}
+#mc-list:empty{margin-top:0}
+#d-subs{max-height:240px}
+#mc-list .box{background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
 #mc-list .sw-fg{background:transparent;padding:12px 18px}
 #mc-list .sw.swiping .sw-fg{background:var(--card)}
 #m-check{transition:box-shadow .15s,transform .15s}
@@ -562,6 +570,11 @@ html[data-theme="pastel"] .legend span{background:rgba(255,255,255,.8);padding:4
 html[data-theme="pastel"] .date{background:rgba(255,255,255,.75);justify-self:start;padding:3px 10px;border-radius:var(--rp)}
 html[data-theme="pastel"] .ring{border-radius:50%;background:var(--card)}
 html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme="pastel"] .box,html[data-theme="pastel"] .scard,html[data-theme="pastel"] .notice{box-shadow:0 4px 16px rgba(120,100,150,.1)}
+/* ===== wide screens (PC): background art keeps its natural size instead of being stretched, which blurred it ===== */
+@media (min-width:700px){
+  html[data-theme="pastel"]{--plaid:url(pastel/plaid-wide.jpg) center top/960px auto repeat}
+  html[data-theme="ink"]{--page-art:url(ink/art/smoke-trail.png) right -40px top 0/490px auto no-repeat,url(ink/art/emblem.png) right 24px bottom 40px/220px auto no-repeat}
+}
 </style>
 </head>
 <body>
@@ -919,7 +932,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.21-38';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.24-42';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -1185,6 +1198,7 @@ let ringLongFired=false,ringTimer=null;
   ring.addEventListener('contextmenu',e=>e.preventDefault());
 })();
 function qScrollMark(el){const ov=el.scrollHeight>el.clientHeight+2;el.classList.toggle('ov',ov);el.classList.toggle('end',ov&&el.scrollTop+el.clientHeight>=el.scrollHeight-4)}
+['#mc-list','#d-subs'].forEach(s=>$(s).addEventListener('scroll',e=>qScrollMark(e.currentTarget),{passive:true}));
 function renderMatrix(){
   const now=new Date(),T=todayStr();
   $('#m-date').textContent=dateLabel(now);
@@ -1240,6 +1254,7 @@ function renderPad(){
   const subs=open('sub');
   $('#mc-c').textContent=subs.length?String(subs.length):'';
   $('#mc-list').innerHTML=subs.length?`<div class="box">${subs.map(t=>row(t)).join('')}</div>`:'';
+  qScrollMark($('#mc-list'));
   $('#mm-c').textContent=S.memos.length?String(S.memos.length):'';
   // ○ = done (asks, then deletes) · tap the memo = edit · long-press = drag to reorder
   $('#mm-list').innerHTML=S.memos.map(m=>`<div class="memo${memoDrag&&memoDrag.id===m.id&&memoDrag.on?' lifted':''}" data-mid="${m.id}"><button class="memo-cb" data-act="memo-done" aria-label="済んだので消す"></button><div class="memo-body" data-act="memo-open">${phFlow(m.photos,'memo',`<div class="flow-t">${m.text?esc(m.text):'<span class="ph-ph">写真のメモ</span>'}</div>`)}<div class="memo-m"><button class="memo-exp" data-act="memo-exp">${expiryLabel(m)}</button></div></div></div>`).join('');
@@ -1507,6 +1522,7 @@ function renderDetail(){
   $('#d-seg').style.display=n?'':'none';
   $('#d-subs').innerHTML=t.subtasks.map(s=>`<div class="st${s.done?' done':''}" data-sid="${s.id}"><button class="sdot" data-act="sub" aria-label="完了"></button><span class="stt">${esc(s.title)}</span><button class="sdel" data-act="subdel" aria-label="削除">×</button></div>`).join('');
   renderLinks(t);
+  qScrollMark($('#d-subs'));
   // memo text wraps around the photos; tapping the text switches to the input box until it loses focus
   const m=$('#d-memo');if(document.activeElement!==m){m.value=t.memo;autoH(m)}
   m.hidden=!dMemoEdit;
@@ -1737,7 +1753,8 @@ function parseInput(raw){
   s=s.replace(/(明日|あした|あす)/,()=>setD(addDays(today,1)));
   s=s.replace(/(今日|きょう|今夜|今晩)/,()=>setD(new Date(today)));
   s=s.replace(/(\d{1,2})月(\d{1,2})日/,(m,a,b)=>setD(mkDate(+a,+b)));
-  s=s.replace(/(^|\s)(\d{1,2})\/(\d{1,2})(?=[\s(（])/,(m,p,a,b)=>p+setD(mkDate(+a,+b)));
+  // 12/20 also when written right after a word or followed by まで/に/の (「12/20まで」「提出12/20」)
+  s=s.replace(/(^|[^\d\/:.])(\d{1,2})\/(\d{1,2})(?=[\s(（]|までに|まで|に|の|から|$)/,(m,p,a,b)=>+a<1||+a>12||+b<1||+b>31?m:p+setD(mkDate(+a,+b)));
   // "25日" alone: that day this month, or next month once it has passed
   s=s.replace(/(^|[^\d月/])(\d{1,2})日(?=\s|まで|に)/,(m,p,d)=>{if(+d<1||+d>31)return m;let x=monthDay(0,+d);if(x<today)x=monthDay(1,+d);return p+setD(x)});
   if(out.wd==null)s=s.replace(/(?:次の|今度の)?([月火水木金土日])曜日?/,(m,w)=>{out.wd=WD.indexOf(w);return' '});
@@ -2150,13 +2167,15 @@ $('#add-form').addEventListener('submit',async e=>{
   S.tasks.push(t);
   const wasFull=$('#sh-add').classList.contains('full');
   save();render();inp.value='';axReset();updHint();
+  // bring the new row into sight in the scrolling サブタスク card
+  if(addQ==='sub'){const l=$('#mc-list'),n=l.querySelector(`[data-id="${t.id}"]`);if(n)l.scrollTop+=n.getBoundingClientRect().top-l.getBoundingClientRect().top-(l.clientHeight-n.offsetHeight)/2}
   if(wasFull)renderAx();else inp.focus();
   $('#add-hint').innerHTML=`<span class="k">追加しました：${esc(a.shown)}</span>`;
   if(a.notifyAt)await askPerm();
 });
 
 /* ---------- detail ---------- */
-function openDetail(id){curId=id;lkEdit=null;$('#d-lk-in').value='';dMemoEdit=false;chainUI=false;renderDetail();$('#p-detail').scrollTop=0;openLayer($('#p-detail'))}
+function openDetail(id){curId=id;lkEdit=null;$('#d-lk-in').value='';dMemoEdit=false;chainUI=false;renderDetail();$('#p-detail').scrollTop=0;$('#d-subs').scrollTop=0;openLayer($('#p-detail'))}
 function cur(){return get(curId)}
 const ti=$('#d-title');
 ti.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ti.blur()}});
@@ -2168,6 +2187,7 @@ $('#d-memo').addEventListener('blur',()=>{dMemoEdit=false;setTimeout(()=>{if(isO
 $('#d-sub-in').addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
   const t=cur(),v=e.target.value.trim();if(!t||!v)return;t.subtasks.push(sub(v));e.target.value='';save();renderDetail();
+  const l=$('#d-subs');l.scrollTop=l.scrollHeight;   // show the one just added
 });
 
 /* due sheet */
@@ -2360,7 +2380,7 @@ document.addEventListener('click',e=>{
       case'chain-pick':openLinkPick();return;
       case'chain-link':chainLink(a.dataset.lid);return;
       case'chain-cut':{const x=get(a.closest('[data-cid]').dataset.cid);if(!x)return;snap();unlink(x);save();render();renderDetail();toast('つながりから外しました',true);return}
-      case'chain-go':{const id2=a.dataset.cid;if(id2&&id2!==curId){curId=id2;dMemoEdit=false;renderDetail();$('#p-detail').scrollTop=0}return}
+      case'chain-go':{const id2=a.dataset.cid;if(id2&&id2!==curId){curId=id2;lkEdit=null;$('#d-lk-in').value='';dMemoEdit=false;renderDetail();$('#p-detail').scrollTop=0;$('#d-subs').scrollTop=0}return}
       case'url-add':return addDetailLink();
       case'url-name':{const id=a.closest('[data-lkid]').dataset.lkid;if(lkEdit!==id)editLinkName(id);return}
       case'url-del':{const t=cur(),id=a.closest('[data-lkid]').dataset.lkid;if(t){snap();lkEdit=null;t.links=(t.links||[]).filter(x=>x.id!==id);save();render();toast('リンクを外しました',true)}return}
