@@ -148,6 +148,10 @@ h1{font-size:34px;font-weight:500;margin:6px 0 0;letter-spacing:.03em;line-heigh
 .t-pfx{font-weight:500;margin-right:1px;letter-spacing:.01em}
 /* つながり: tasks done in order. Steps whose turn has not come are faded with a dashed circle */
 .chi{display:inline-block;vertical-align:-1px;margin-right:3px;opacity:.7}
+/* つながり: fold button on the first step of a group (▾ = open, "+2 ▸" = folded) */
+.fold{flex:none;display:inline-flex;align-items:center;gap:2px;align-self:center;font-size:11px;color:var(--mute);padding:4px 7px;border-radius:99px;background:var(--soft2);position:relative}
+.fold::after{content:"";position:absolute;inset:-8px -4px}
+.fold svg{transition:transform .15s}.fold.on svg{transform:rotate(-90deg)}
 .t.wait,.sw.wait .tx,.sw.wait .qi{opacity:.45}.t.wait .cb,.sw.wait .cb{border-style:dashed}
 .flow{position:relative;margin:4px 0 0}
 .flow::before{content:"";position:absolute;left:10px;top:20px;bottom:20px;border-left:1.5px dashed var(--mute);opacity:.45}
@@ -1163,6 +1167,19 @@ function keepRun(ids,id){
   const mem=new Set(run.map(x=>x.id)),at=ids.slice(0,ids.indexOf(id)).filter(x=>!mem.has(x)).length;
   const rest=ids.filter(x=>!mem.has(x));rest.splice(at,0,...run.map(x=>x.id));return rest;
 }
+// つながり: a group can be folded by its first step in a list (t.fold); then only that step shows, with "+n"
+function foldList(L){
+  const inL=new Set(L.map(t=>t.id)),hide=new Set(),info={};
+  L.forEach(t=>{
+    if(t.after&&inL.has(t.after))return;
+    const run=[];let p=t;for(;;){const k=kids(p.id).find(x=>inL.has(x.id)&&!run.includes(x)&&x!==t);if(!k)break;run.push(k);p=k}
+    if(run.length){info[t.id]=run.length;if(t.fold)run.forEach(x=>hide.add(x.id))}
+  });
+  return{L:L.filter(t=>!hide.has(t.id)),info};
+}
+function foldBtn(t,info){const n=info&&info[t.id];if(!n)return'';
+  return`<button class="fold${t.fold?' on':''}" data-act="fold" aria-label="${t.fold?'つながりを開く':'つながりをたたむ'}">${t.fold?'+'+n:''}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`}
+function rows(L){const f=foldList(L);return f.L.map(t=>row(t,false,f.info)).join('')}
 function setTaskOrder(ids){const base=Date.now();ids.forEach((id,i)=>{const t=get(id);if(t)t.ord=base+i})}
 
 /* ---------- formatting ---------- */
@@ -1281,7 +1298,7 @@ function renderMatrix(){
     return`<div class="q ${q}" data-q="${q}" data-drop="${q}">
       <div class="q-top"><span class="tag">${esc(qName(q))}</span><span class="cnt">${list.length}</span></div>
       <div class="axis">${esc(qAxis(q))}</div>
-      <div class="q-list">${list.length?`<div class="q-scroll">${list.map(t=>`<div class="t${waiting(t)?' wait':''}" data-id="${t.id}"><button class="cb" data-act="done" aria-label="完了"></button><div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div></div>`).join('')}</div>`:'<div class="empty">なし</div>'}</div></div>`;
+      <div class="q-list">${list.length?`<div class="q-scroll">${(F=>F.L.map(t=>`<div class="t${waiting(t)?' wait':''}" data-id="${t.id}"><button class="cb" data-act="done" aria-label="完了"></button><div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div>${foldBtn(t,F.info)}</div>`).join(''))(foldList(list))}</div>`:'<div class="empty">なし</div>'}</div></div>`;
   }).join('');
   $$('#m-grid .q-scroll').forEach(el=>{const q=el.closest('[data-q]').dataset.q;if(keep[q])el.scrollTop=keep[q];qScrollMark(el);el.addEventListener('scroll',()=>qScrollMark(el),{passive:true})});
   const nx=S.tasks.filter(t=>!t.done&&t.notifyAt&&!t.notified).sort((a,b)=>new Date(a.notifyAt)-new Date(b.notifyAt))[0];
@@ -1322,7 +1339,7 @@ function renderPad(){
   purgeMemos();
   const subs=open('sub');
   $('#mc-c').textContent=subs.length?String(subs.length):'';
-  $('#mc-list').innerHTML=subs.length?`<div class="box">${subs.map(t=>row(t)).join('')}</div>`:'';
+  $('#mc-list').innerHTML=subs.length?`<div class="box">${rows(subs)}</div>`:'';
   qScrollMark($('#mc-list'));
   $('#mm-c').textContent=S.memos.length?String(S.memos.length):'';
   // ○ = done (asks, then deletes) · tap the memo = edit · long-press = drag to reorder
@@ -1432,15 +1449,15 @@ function askDeleteMemo(id,fromSheet){
   document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
   document.addEventListener('touchmove',e=>{if(memoDrag)e.preventDefault()},{passive:false});
 })();
-function row(t,doneStyle){
+function row(t,doneStyle,fi){
   return`<div class="sw${!t.done&&waiting(t)?' wait':''}" data-id="${t.id}"><div class="sw-bg"><span class="l">完了</span><span class="r">明日へ</span></div>
     <div class="sw-fg"><button class="cb${t.done?' on':''}" data-act="${t.done?'undone':'done'}" aria-label="完了"></button>
-    <div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div>
+    <div class="tx"><div class="t-title">${pfxHTML(t)}${esc(t.title)}</div><div class="t-sub">${esc(subLine(t))}</div></div>${foldBtn(t,fi)}
     <span class="qi qi-${t.quad}"><i></i><i></i><i></i><i></i></span></div></div>`;
 }
 function group(label,list,cls){
   if(!list.length)return'';
-  return`<div class="glabel"><span>${label}</span><span>${list.length}</span></div><div class="box ${cls||''}">${list.map(t=>row(t)).join('')}</div>`;
+  return`<div class="glabel"><span>${label}</span><span>${list.length}</span></div><div class="box ${cls||''}">${cls==='donebox'?list.map(t=>row(t)).join(''):rows(list)}</div>`;
 }
 /* filters for 時間順: placements (multi-select) + one date range */
 const TFD=[['all','すべて'],['over','期限切れ'],['today','今日'],['tom','明日'],['week','今週'],['none','期限なし']];
@@ -1543,7 +1560,7 @@ function renderQuad(){
   if(document.activeElement!==$('#qp-axis'))$('#qp-axis').textContent=qAxis(quadOpen);
   if(document.activeElement!==$('#qp-title'))$('#qp-title').textContent=qName(quadOpen);
   $('#qp-reset').hidden=!qCustom(quadOpen);
-  $('#qp-list').innerHTML=L.length?`<div class="glabel"><span>未完了</span><span>${L.length}</span></div><div class="box">${L.map(t=>row(t)).join('')}</div>`:'<div class="glabel"></div><div class="blank">ここにはタスクがありません。</div>';
+  $('#qp-list').innerHTML=L.length?`<div class="glabel"><span>未完了</span><span>${L.length}</span></div><div class="box">${rows(L)}</div>`:'<div class="glabel"></div><div class="blank">ここにはタスクがありません。</div>';
 }
 const qpt=$('#qp-title');
 qpt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();qpt.blur()}});
@@ -2418,6 +2435,7 @@ document.addEventListener('click',e=>{
     const act=a.dataset.act,host=a.closest('[data-id]'),id=host&&host.dataset.id;
     switch(act){
       case'done':return complete(id);
+      case'fold':{const t=get(id);if(t){t.fold=!t.fold;save();render()}return}
       case'undone':return uncomplete(id);
       case'add':return openAdd(isOpen('p-quad')?quadOpen:'now');
       case'add-here':return openAdd(quadOpen);
@@ -2493,7 +2511,7 @@ function blockClick(){suppress=true;setTimeout(()=>suppress=false,350)}
 /* ---------- swipe rows ---------- */
 let sw=null;
 document.addEventListener('pointerdown',e=>{
-  const r=e.target.closest('.sw');if(!r||e.button>0||e.target.closest('.cb'))return;
+  const r=e.target.closest('.sw');if(!r||e.button>0||e.target.closest('.cb,.fold'))return;
   sw={r,fg:r.querySelector('.sw-fg'),x:e.clientX,y:e.clientY,dx:0,on:false,pid:e.pointerId};
 });
 document.addEventListener('pointermove',e=>{
@@ -2518,7 +2536,7 @@ document.addEventListener('pointerup',endSwipe);document.addEventListener('point
 /* ---------- long-press drag between quadrants ---------- */
 let lp=null,drag=null;
 document.addEventListener('pointerdown',e=>{
-  const t=e.target.closest('#m-grid .t,.sw');if(!t||e.target.closest('.cb')||e.button>0)return;
+  const t=e.target.closest('#m-grid .t,.sw');if(!t||e.target.closest('.cb,.fold')||e.button>0)return;
   lp={t,x:e.clientX,y:e.clientY,pid:e.pointerId,armed:false};
   lp.timer=setTimeout(onLong,380);
 });
