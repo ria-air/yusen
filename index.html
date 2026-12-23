@@ -897,7 +897,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.21-38';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.23-39';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
@@ -1648,7 +1648,8 @@ function parseInput(raw){
   s=s.replace(/(明日|あした|あす)/,()=>setD(addDays(today,1)));
   s=s.replace(/(今日|きょう|今夜|今晩)/,()=>setD(new Date(today)));
   s=s.replace(/(\d{1,2})月(\d{1,2})日/,(m,a,b)=>setD(mkDate(+a,+b)));
-  s=s.replace(/(^|\s)(\d{1,2})\/(\d{1,2})(?=[\s(（])/,(m,p,a,b)=>p+setD(mkDate(+a,+b)));
+  // 12/20 also when written right after a word or followed by まで/に/の (「12/20まで」「提出12/20」)
+  s=s.replace(/(^|[^\d\/:.])(\d{1,2})\/(\d{1,2})(?=[\s(（]|までに|まで|に|の|から|$)/,(m,p,a,b)=>+a<1||+a>12||+b<1||+b>31?m:p+setD(mkDate(+a,+b)));
   // "25日" alone: that day this month, or next month once it has passed
   s=s.replace(/(^|[^\d月/])(\d{1,2})日(?=\s|まで|に)/,(m,p,d)=>{if(+d<1||+d>31)return m;let x=monthDay(0,+d);if(x<today)x=monthDay(1,+d);return p+setD(x)});
   if(out.wd==null)s=s.replace(/(?:次の|今度の)?([月火水木金土日])曜日?/,(m,w)=>{out.wd=WD.indexOf(w);return' '});
