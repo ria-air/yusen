@@ -390,7 +390,15 @@ html[data-theme="mono"] .sbox{border-radius:3px}
 .qi-sub i{background:var(--line2)}
 .qi-sub{gap:1px}
 .pad-add{display:block;width:100%;text-align:left;font-size:14px;color:var(--faint);padding:10px 0 2px}
-#mc-list .box{background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin:4px -18px 0;border-radius:0}
+/* long サブタスク lists scroll inside their card instead of making the page taller */
+#mc-list,#d-subs{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#mc-list::-webkit-scrollbar,#d-subs::-webkit-scrollbar{display:none}
+#mc-list.ov,#d-subs.ov{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+#mc-list.ov.end,#d-subs.ov.end{-webkit-mask-image:none;mask-image:none}
+#mc-list{max-height:232px;margin:4px -18px 0}
+#mc-list:empty{margin-top:0}
+#d-subs{max-height:240px}
+#mc-list .box{background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
 #mc-list .sw-fg{background:transparent;padding:12px 18px}
 #mc-list .sw.swiping .sw-fg{background:var(--card)}
 #m-check{transition:box-shadow .15s,transform .15s}
@@ -1167,6 +1175,7 @@ let ringLongFired=false,ringTimer=null;
   ring.addEventListener('contextmenu',e=>e.preventDefault());
 })();
 function qScrollMark(el){const ov=el.scrollHeight>el.clientHeight+2;el.classList.toggle('ov',ov);el.classList.toggle('end',ov&&el.scrollTop+el.clientHeight>=el.scrollHeight-4)}
+['#mc-list','#d-subs'].forEach(s=>$(s).addEventListener('scroll',e=>qScrollMark(e.currentTarget),{passive:true}));
 function renderMatrix(){
   const now=new Date(),T=todayStr();
   $('#m-date').textContent=dateLabel(now);
@@ -1222,6 +1231,7 @@ function renderPad(){
   const subs=open('sub');
   $('#mc-c').textContent=subs.length?String(subs.length):'';
   $('#mc-list').innerHTML=subs.length?`<div class="box">${subs.map(t=>row(t)).join('')}</div>`:'';
+  qScrollMark($('#mc-list'));
   $('#mm-c').textContent=S.memos.length?String(S.memos.length):'';
   // ○ = done (asks, then deletes) · tap the memo = edit · long-press = drag to reorder
   $('#mm-list').innerHTML=S.memos.map(m=>`<div class="memo${memoDrag&&memoDrag.id===m.id&&memoDrag.on?' lifted':''}" data-mid="${m.id}"><button class="memo-cb" data-act="memo-done" aria-label="済んだので消す"></button><div class="memo-body" data-act="memo-open">${phFlow(m.photos,'memo',`<div class="flow-t">${m.text?esc(m.text):'<span class="ph-ph">写真のメモ</span>'}</div>`)}<div class="memo-m"><button class="memo-exp" data-act="memo-exp">${expiryLabel(m)}</button></div></div></div>`).join('');
@@ -1488,6 +1498,7 @@ function renderDetail(){
   $('#d-seg').innerHTML=t.subtasks.map(s=>`<i class="${s.done?'on':''}"></i>`).join('');
   $('#d-seg').style.display=n?'':'none';
   $('#d-subs').innerHTML=t.subtasks.map(s=>`<div class="st${s.done?' done':''}" data-sid="${s.id}"><button class="sdot" data-act="sub" aria-label="完了"></button><span class="stt">${esc(s.title)}</span><button class="sdel" data-act="subdel" aria-label="削除">×</button></div>`).join('');
+  qScrollMark($('#d-subs'));
   // memo text wraps around the photos; tapping the text switches to the input box until it loses focus
   const m=$('#d-memo');if(document.activeElement!==m){m.value=t.memo;autoH(m)}
   m.hidden=!dMemoEdit;
@@ -2061,13 +2072,15 @@ $('#add-form').addEventListener('submit',async e=>{
   S.tasks.push(t);
   const wasFull=$('#sh-add').classList.contains('full');
   save();render();inp.value='';axReset();updHint();
+  // bring the new row into sight in the scrolling サブタスク card
+  if(addQ==='sub'){const l=$('#mc-list'),n=l.querySelector(`[data-id="${t.id}"]`);if(n)l.scrollTop+=n.getBoundingClientRect().top-l.getBoundingClientRect().top-(l.clientHeight-n.offsetHeight)/2}
   if(wasFull)renderAx();else inp.focus();
   $('#add-hint').innerHTML=`<span class="k">追加しました：${esc(a.shown)}</span>`;
   if(a.notifyAt)await askPerm();
 });
 
 /* ---------- detail ---------- */
-function openDetail(id){curId=id;dMemoEdit=false;chainUI=false;renderDetail();$('#p-detail').scrollTop=0;openLayer($('#p-detail'))}
+function openDetail(id){curId=id;dMemoEdit=false;chainUI=false;renderDetail();$('#p-detail').scrollTop=0;$('#d-subs').scrollTop=0;openLayer($('#p-detail'))}
 function cur(){return get(curId)}
 const ti=$('#d-title');
 ti.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ti.blur()}});
@@ -2079,6 +2092,7 @@ $('#d-memo').addEventListener('blur',()=>{dMemoEdit=false;setTimeout(()=>{if(isO
 $('#d-sub-in').addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();
   const t=cur(),v=e.target.value.trim();if(!t||!v)return;t.subtasks.push(sub(v));e.target.value='';save();renderDetail();
+  const l=$('#d-subs');l.scrollTop=l.scrollHeight;   // show the one just added
 });
 
 /* due sheet */
@@ -2270,7 +2284,7 @@ document.addEventListener('click',e=>{
       case'chain-pick':openLinkPick();return;
       case'chain-link':chainLink(a.dataset.lid);return;
       case'chain-cut':{const x=get(a.closest('[data-cid]').dataset.cid);if(!x)return;snap();unlink(x);save();render();renderDetail();toast('つながりから外しました',true);return}
-      case'chain-go':{const id2=a.dataset.cid;if(id2&&id2!==curId){curId=id2;dMemoEdit=false;renderDetail();$('#p-detail').scrollTop=0}return}
+      case'chain-go':{const id2=a.dataset.cid;if(id2&&id2!==curId){curId=id2;dMemoEdit=false;renderDetail();$('#p-detail').scrollTop=0;$('#d-subs').scrollTop=0}return}
       case'subdel':{const t=cur(),sid=a.closest('[data-sid]').dataset.sid;if(t){t.subtasks=t.subtasks.filter(x=>x.id!==sid);save();render()}return}
       case'memo-add':return addMemo();
       case'memo-done':return askDeleteMemo(a.closest('[data-mid]').dataset.mid,false);
