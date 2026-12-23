@@ -548,6 +548,11 @@ html[data-theme="pastel"] .legend span{background:rgba(255,255,255,.8);padding:4
 html[data-theme="pastel"] .date{background:rgba(255,255,255,.75);justify-self:start;padding:3px 10px;border-radius:var(--rp)}
 html[data-theme="pastel"] .ring{border-radius:50%;background:var(--card)}
 html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme="pastel"] .box,html[data-theme="pastel"] .scard,html[data-theme="pastel"] .notice{box-shadow:0 4px 16px rgba(120,100,150,.1)}
+/* ===== wide screens (PC): background art keeps its natural size instead of being stretched, which blurred it ===== */
+@media (min-width:700px){
+  html[data-theme="pastel"]{--plaid:url(pastel/plaid-wide.jpg) center top/960px auto repeat}
+  html[data-theme="ink"]{--page-art:url(ink/art/smoke-trail.png) right -40px top 0/490px auto no-repeat,url(ink/art/emblem.png) right 24px bottom 40px/220px auto no-repeat}
+}
 </style>
 </head>
 <body>
@@ -897,7 +902,7 @@ html[data-theme="pastel"] .tabs,html[data-theme="pastel"] .card,html[data-theme=
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const KEY='yusen.v1';
-const APP_VERSION='2026.12.23-39';   // keep in step with CACHE in sw.js
+const APP_VERSION='2026.12.24-40';   // keep in step with CACHE in sw.js
 const QUADS={
   now:{short:'今すぐ',long:'今すぐ',axis:'重要 × 緊急'},
   plan:{short:'計画',long:'計画する',axis:'重要 × 緊急でない'},
